@@ -86,7 +86,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
               Flag for Follow-up ({report.followUpCount || 0})
             </Button>
             <span className="text-[11px] text-slate-500">
-              Community reminder queue for CivicAlert review
+              Recorded in this browser only — nothing is sent in this demo
             </span>
           </div>
         )}
@@ -230,7 +230,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-500 flex items-start gap-2.5">
         <ShieldAlert className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
         <p>
-          <strong>Accountability Notice:</strong> Every status milestone requires recorded provenance and review. CivicAlert does not auto-advance incident statuses simply by elapsed time. Status changes reflect actions documented by volunteer inspectors or verified pilot partners.
+          <strong>Demonstration notice:</strong> This timeline shows seeded demonstration data or records stored only in this browser. No moderator or agency has reviewed or acted on these reports, and no status can be changed in this demo.
         </p>
       </div>
     </div>

@@ -30,7 +30,7 @@ describe('Accountability Timeline Component', () => {
     sampleReport.events.forEach((ev) => {
       expect(screen.getByText(ev.publicNote)).toBeInTheDocument();
       // Check that actor container has the label
-      expect(screen.getByText(new RegExp(ev.actorLabel.slice(0, 15), 'i'))).toBeInTheDocument();
+      expect(screen.getAllByText(new RegExp(ev.actorLabel.slice(0, 15), 'i')).length).toBeGreaterThan(0);
     });
   });
 

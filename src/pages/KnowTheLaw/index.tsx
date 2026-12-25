@@ -81,7 +81,7 @@ export const KnowTheLawPage: React.FC = () => {
                 Key Environmental Statutes & Regulations
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Verified legislation governing waste disposal, waterway protection, and public sanitation.
+                Educational summaries of legislation governing waste disposal, waterway protection, and public sanitation. Check the linked official sources; this is not legal advice.
               </p>
             </div>
 
@@ -119,7 +119,7 @@ export const KnowTheLawPage: React.FC = () => {
                       {item.citation}
                     </span>
                   </div>
-                  <span className="text-xs text-slate-400">Verified: {item.verifiedOn}</span>
+                  <span className="text-xs text-slate-400">Source checked: {item.verifiedOn}</span>
                 </div>
 
                 <div>

@@ -6,9 +6,15 @@ import { Button } from '../common/Button';
 interface LocationPickerProps {
   initialLat?: number;
   initialLng?: number;
-  onLocationChange: (lat: number, lng: number) => void;
+  /** accuracy in metres when the pin came from GPS, undefined for manual pins */
+  onLocationChange: (lat: number, lng: number, accuracy?: number) => void;
   className?: string;
 }
+
+// Map opens on a Nigeria-wide view with NO pin. A location exists only
+// after the reporter explicitly clicks/drags on the map or uses GPS —
+// never a prefilled default presented as their location.
+const NIGERIA_CENTER: [number, number] = [9.082, 8.6753];
 
 const pickerMarkerIcon = L.divIcon({
   className: 'custom-picker-pin',
@@ -39,8 +45,8 @@ const pickerMarkerIcon = L.divIcon({
 });
 
 export const LocationPickerMap: React.FC<LocationPickerProps> = ({
-  initialLat = 6.5244,
-  initialLng = 3.3792,
+  initialLat,
+  initialLng,
   onLocationChange,
   className = 'h-72 w-full rounded-xl overflow-hidden border border-slate-300',
 }) => {
@@ -48,10 +54,12 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
 
-  const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number }>({
-    lat: initialLat,
-    lng: initialLng,
-  });
+  const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number } | null>(
+    initialLat !== undefined && initialLng !== undefined
+      ? { lat: initialLat, lng: initialLng }
+      : null
+  );
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [gpsSuccess, setGpsSuccess] = useState(false);
@@ -60,9 +68,10 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
     if (!mapContainerRef.current) return;
 
     if (!mapInstanceRef.current) {
+      const hasInitial = initialLat !== undefined && initialLng !== undefined;
       const map = L.map(mapContainerRef.current, {
-        center: [initialLat, initialLng],
-        zoom: 13,
+        center: hasInitial ? [initialLat, initialLng] : NIGERIA_CENTER,
+        zoom: hasInitial ? 13 : 6,
       });
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -70,27 +79,36 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
         maxZoom: 18,
       }).addTo(map);
 
-      const marker = L.marker([initialLat, initialLng], {
-        icon: pickerMarkerIcon,
-        draggable: true,
-      }).addTo(map);
+      const placeMarker = (lat: number, lng: number) => {
+        if (!markerRef.current) {
+          const marker = L.marker([lat, lng], {
+            icon: pickerMarkerIcon,
+            draggable: true,
+          }).addTo(map);
+          marker.on('dragend', () => {
+            const pos = marker.getLatLng();
+            setCurrentCoords({ lat: pos.lat, lng: pos.lng });
+            setGpsAccuracy(null);
+            onLocationChange(pos.lat, pos.lng);
+            setLocationStatus('Marker manually repositioned. Check it sits on the incident location.');
+          });
+          markerRef.current = marker;
+        } else {
+          markerRef.current.setLatLng([lat, lng]);
+        }
+      };
 
-      marker.on('dragend', () => {
-        const pos = marker.getLatLng();
-        setCurrentCoords({ lat: pos.lat, lng: pos.lng });
-        onLocationChange(pos.lat, pos.lng);
-        setLocationStatus('Marker manually repositioned');
-      });
+      if (hasInitial) placeMarker(initialLat, initialLng);
 
       map.on('click', (e: L.LeafletMouseEvent) => {
-        marker.setLatLng(e.latlng);
+        placeMarker(e.latlng.lat, e.latlng.lng);
         setCurrentCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
+        setGpsAccuracy(null);
         onLocationChange(e.latlng.lat, e.latlng.lng);
-        setLocationStatus('Location pinned on map');
+        setLocationStatus('Location pinned on map. Drag the pin or click again to correct it.');
       });
 
       mapInstanceRef.current = map;
-      markerRef.current = marker;
     }
 
     return () => {
@@ -112,18 +130,36 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const { latitude, longitude } = position.coords;
+        const { latitude, longitude, accuracy } = position.coords;
         setCurrentCoords({ lat: latitude, lng: longitude });
-        onLocationChange(latitude, longitude);
+        setGpsAccuracy(accuracy);
+        onLocationChange(latitude, longitude, accuracy);
 
-        if (mapInstanceRef.current && markerRef.current) {
+        if (mapInstanceRef.current) {
           mapInstanceRef.current.setView([latitude, longitude], 16, { animate: true });
-          markerRef.current.setLatLng([latitude, longitude]);
+          if (markerRef.current) {
+            markerRef.current.setLatLng([latitude, longitude]);
+          } else {
+            const marker = L.marker([latitude, longitude], {
+              icon: pickerMarkerIcon,
+              draggable: true,
+            }).addTo(mapInstanceRef.current);
+            marker.on('dragend', () => {
+              const pos = marker.getLatLng();
+              setCurrentCoords({ lat: pos.lat, lng: pos.lng });
+              setGpsAccuracy(null);
+              onLocationChange(pos.lat, pos.lng);
+              setLocationStatus('Marker manually repositioned. Check it sits on the incident location.');
+            });
+            markerRef.current = marker;
+          }
         }
 
         setIsLocating(false);
         setGpsSuccess(true);
-        setLocationStatus(`GPS located (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`);
+        setLocationStatus(
+          `GPS located (${latitude.toFixed(4)}, ${longitude.toFixed(4)}), accurate to about ±${Math.round(accuracy)} metres. Drag the pin if it is not on the incident.`
+        );
       },
       (error) => {
         setIsLocating(false);
@@ -166,7 +202,11 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
       <div className="relative">
         <div ref={mapContainerRef} className={className} />
         <div className="absolute top-2 left-2 z-[400] bg-white/95 px-2.5 py-1 rounded shadow-xs text-xs font-mono text-[#102542] border border-slate-200">
-          Lat: {currentCoords.lat.toFixed(4)}, Lng: {currentCoords.lng.toFixed(4)}
+          {currentCoords
+            ? `Lat: ${currentCoords.lat.toFixed(4)}, Lng: ${currentCoords.lng.toFixed(4)}${
+                gpsAccuracy !== null ? ` (±${Math.round(gpsAccuracy)} m)` : ''
+              }`
+            : 'No pin set yet — click the map or use GPS'}
         </div>
       </div>
 
@@ -178,7 +218,7 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
       )}
 
       <p className="text-xs text-slate-500">
-        💡 <strong>Privacy Protection:</strong> Precise GPS coordinates are stored privately for inspection. If published to the community board, public coordinates are automatically generalized to a ~200-metre grid.
+        <strong>Privacy:</strong> in this demonstration your precise pin is stored only in this browser with your report and is never published or transmitted. Demonstration reports on the public board show only a ~200-metre grid location.
       </p>
     </div>
   );

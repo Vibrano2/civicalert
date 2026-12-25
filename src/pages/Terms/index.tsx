@@ -14,7 +14,7 @@ export const TermsPage: React.FC = () => {
             Terms of Service
           </h1>
           <p className="mt-2 text-sm sm:text-base text-[#475569]">
-            Last updated: October 2026 • Governing use of the CivicAlert platform.
+            Demonstration build • Governing use of this CivicAlert demonstration.
           </p>
         </div>
 
@@ -23,7 +23,7 @@ export const TermsPage: React.FC = () => {
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-[#102542]">1. Acceptance of Terms</h2>
             <p>
-              By accessing or using CivicAlert (the &quot;Platform&quot;), whether as a reporting citizen, community viewer, or participating public organisation, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not access or use the platform.
+              By accessing or using this CivicAlert demonstration (the &quot;Demo&quot;), you agree to be bound by these Terms of Service. If you do not agree to these terms, do not access or use the Demo.
             </p>
           </section>
 
@@ -35,7 +35,7 @@ export const TermsPage: React.FC = () => {
                 <strong>Not a Government Agency:</strong> CivicAlert is an independent civic technology platform. It is not affiliated with, endorsed by, or operated as an agency of the Federal Government of Nigeria or any State or Local Government authority.
               </p>
               <p>
-                <strong>Not an Emergency Dispatch Service:</strong> The platform does not guarantee emergency response, immediate physical intervention, or statutory law enforcement dispatch. In acute emergencies, dial official national numbers (e.g. 112 or 767).
+                <strong>Not an Emergency Dispatch Service:</strong> The Demo does not guarantee emergency response, immediate physical intervention, or statutory law enforcement dispatch. In acute emergencies, dial official national numbers (e.g. 112 or 767).
               </p>
             </div>
           </section>
@@ -49,19 +49,19 @@ export const TermsPage: React.FC = () => {
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
               <li>Submitting fraudulent, staged, or deliberately deceptive hazard reports.</li>
               <li>Uploading content that contains hate speech, obscenity, or defamation against private individuals or business entities.</li>
-              <li>Attempting to compromise the platform infrastructure, reverse-engineer proprietary services, or flood the API with automated spam.</li>
+              <li>Attempting to compromise the Demo or use it to impersonate a government agency or agency officer.</li>
               <li>Using the platform to harass neighbors, private tenants, or public servants.</li>
             </ul>
           </section>
 
           {/* Section 4 */}
           <section className="space-y-3 pt-6 border-t border-slate-100">
-            <h2 className="text-xl font-bold text-[#102542]">4. Content Licensing & Moderation Rights</h2>
+            <h2 className="text-xl font-bold text-[#102542]">4. Demonstration Data & No Publication</h2>
             <p>
-              By uploading photographs and descriptions, you grant CivicAlert a non-exclusive, royalty-free license to use, reproduce, and publicly display sanitized variants of such media for the purpose of environmental monitoring, civic advocacy, and institutional referral.
+              This Demo has no backend. Reports, photographs, and descriptions you enter are stored only in your own browser on your device. They are not transmitted to CivicAlert or any agency, are not published, are not moderated, and will not be acted on. The public board shows seeded demonstration data only.
             </p>
             <p>
-              CivicAlert reserves the sole discretion to reject, redact, merge duplicate, or remove reports that violate our safety policies or legal standards.
+              You keep all rights in anything you enter. Clearing this site&apos;s storage in your browser deletes your demonstration reports; there is no server copy.
             </p>
           </section>
 
@@ -69,7 +69,7 @@ export const TermsPage: React.FC = () => {
           <section className="space-y-3 pt-6 border-t border-slate-100">
             <h2 className="text-xl font-bold text-[#102542]">5. Limitation of Liability</h2>
             <p>
-              CivicAlert is provided on an &quot;as is&quot; and &quot;as available&quot; basis. CivicAlert and its volunteer operators shall not be liable for any direct, indirect, incidental, or consequential damages arising from delays in municipal remediation, third-party reliance on unverified reports, or technical interruptions.
+              This Demo is provided on an &quot;as is&quot; and &quot;as available&quot; basis for evaluation only. CivicAlert and its operators shall not be liable for any direct, indirect, incidental, or consequential damages arising from reliance on demonstration data, loss of data stored in your browser, or technical interruptions.
             </p>
           </section>
         </div>

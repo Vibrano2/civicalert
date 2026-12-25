@@ -25,7 +25,7 @@ export const CategoriesSection: React.FC = () => {
             What You Can Report
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[#475569]">
-            CivicAlert prioritises urgent community environmental hazards where citizen photo documentation and verified locations drive civic accountability.
+            CivicAlert prioritises urgent community environmental hazards where citizen photo documentation and mapped locations can support civic accountability.
           </p>
         </div>
 
@@ -86,7 +86,7 @@ export const CategoriesSection: React.FC = () => {
               </div>
               <h3 className="text-xl font-bold">Unsure which category applies?</h3>
               <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-                If your environmental hazard overlaps multiple issues, submit it under the most prominent concern. Our moderation team reviews every submission for appropriate classification.
+                If your environmental hazard overlaps multiple issues, submit it under the most prominent concern. In this demonstration there is no moderation team and submissions stay on your device; moderation is planned for the production system.
               </p>
             </div>
             <div className="pt-6">

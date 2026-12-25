@@ -23,7 +23,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           bg: 'bg-slate-100 text-slate-700 border-slate-300',
           dot: 'bg-slate-500',
           icon: Clock,
-          tooltip: 'Report recorded in CivicAlert database. Awaiting moderation verification.',
+          tooltip: 'Demonstration status: recorded on this device only. There is no CivicAlert database or moderation yet.',
         };
       case 'under_review':
         return {
@@ -31,7 +31,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           bg: 'bg-amber-50 text-amber-800 border-amber-300',
           dot: 'bg-amber-500',
           icon: Eye,
-          tooltip: 'Report verified by CivicAlert moderator and checked for safety/location.',
+          tooltip: 'Demonstration status only: no moderator has reviewed or verified this report.',
         };
       case 'in_progress':
         return {
@@ -47,7 +47,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           bg: 'bg-[#EAF7F1] text-[#087F5B] border-[#087F5B]/30',
           dot: 'bg-[#087F5B]',
           icon: CheckCircle2,
-          tooltip: 'Documented clearance or remediation confirmed with evidence.',
+          tooltip: 'Demonstration status only: illustrative outcome, not a confirmed clearance.',
         };
       case 'rejected':
         return {

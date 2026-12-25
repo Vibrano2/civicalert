@@ -119,7 +119,7 @@ export const PilotRequestPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Lagos State Waste Management Authority (LAWMA)"
+                  placeholder="e.g. State Waste Management Authority"
                   value={orgName}
                   onChange={(e) => setOrgName(e.target.value)}
                   className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-[#102542] focus:ring-2 focus:ring-[#087F5B] min-h-[44px]"

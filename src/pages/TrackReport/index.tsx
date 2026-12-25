@@ -26,49 +26,77 @@ export const TrackReportPage: React.FC = () => {
   const [hasSearched, setHasSearched] = useState<boolean>(false);
   const [isPrivateUnlocked, setIsPrivateUnlocked] = useState<boolean>(false);
 
-  const performSearch = (refId: string) => {
+  const [secretError, setSecretError] = useState<string | null>(null);
+
+  const performSearch = async (refId: string, secret: string) => {
     if (!refId.trim()) {
       setError('Please enter a valid report reference ID (e.g. CA-2026-8194).');
       setReport(null);
+      setIsPrivateUnlocked(false);
+      setSecretError(null);
       setHasSearched(true);
       return;
     }
 
     setError(null);
+    setSecretError(null);
     setHasSearched(true);
-    const found = reportService.getReportByPublicId(refId);
 
+    // The tracking secret is verified against the SHA-256 hash stored
+    // with the report on this device. A wrong secret never unlocks
+    // anything; there is no length- or prefix-based shortcut.
+    const verified = secret.trim()
+      ? await reportService.verifyTrackingSecret(refId, secret)
+      : false;
+
+    if (verified) {
+      const own = await reportService.getOwnReport(refId, secret);
+      if (own) {
+        setReport(own);
+        setIsPrivateUnlocked(true);
+        setSearchParams({ ref: own.publicId });
+        return;
+      }
+    }
+
+    setIsPrivateUnlocked(false);
+    if (secret.trim()) {
+      setSecretError(
+        'That tracking secret does not match this report, so the private reporter view stays locked.'
+      );
+    }
+
+    // Without a verified secret, only public (seeded demonstration)
+    // reports are visible, and only as a redacted public projection.
+    // Reports submitted in this demo are private to this device and
+    // require their tracking secret.
+    const found = reportService.getPublicReportById(refId);
     if (found) {
       setReport(found);
       setSearchParams({ ref: found.publicId });
-      // If secret token is provided (in demo mode, any secret token with TRK- unlocks)
-      if (secretInput.trim().toUpperCase().startsWith('TRK-') || secretInput.trim().length > 6) {
-        setIsPrivateUnlocked(true);
-      } else {
-        setIsPrivateUnlocked(false);
-      }
     } else {
       setReport(null);
       setError(
-        `No report found matching "${refId}". Please check the reference format or try one of the demonstration IDs.`
+        `No public report found matching "${refId}". If this is a report you submitted in this demonstration, it is stored only on the device where you submitted it and needs its tracking secret. Otherwise check the reference or try one of the demonstration IDs.`
       );
     }
   };
 
   useEffect(() => {
     if (initialRef) {
-      performSearch(initialRef);
+      void performSearch(initialRef, '');
     }
   }, [initialRef]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    performSearch(searchInput);
+    void performSearch(searchInput, secretInput);
   };
 
   const handleSelectSample = (sampleId: string) => {
     setSearchInput(sampleId);
-    performSearch(sampleId);
+    setSecretInput('');
+    void performSearch(sampleId, '');
   };
 
   return (
@@ -93,7 +121,7 @@ export const TrackReportPage: React.FC = () => {
             Track an Environmental Report
           </h1>
           <p className="mt-2 text-sm sm:text-base text-[#475569]">
-            Enter your public reference ID to inspect verified status history, moderator actions, and community follow-up records.
+            Enter a report reference to see its recorded status history. Seeded demonstration reports are public; a report you submitted in this demo is stored only on this device and also needs its tracking secret. Nothing here is transmitted to CivicAlert or any agency — do not use this demo for real emergencies (call 112 or 767).
           </p>
         </div>
 
@@ -140,7 +168,7 @@ export const TrackReportPage: React.FC = () => {
                 />
               </div>
               <p className="text-[11px] text-slate-500 leading-normal">
-                If you submitted this report, entering your secret token simulates authorized reporter access to private notifications.
+                If you submitted this report on this device, enter the tracking secret you were shown. It is checked against a hash stored with the report in this browser; a wrong secret unlocks nothing. No notifications exist in this demonstration.
               </p>
             </div>
 
@@ -178,6 +206,13 @@ export const TrackReportPage: React.FC = () => {
           </div>
         )}
 
+        {secretError && (
+          <div role="alert" className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-900 text-xs flex items-start gap-3">
+            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <p>{secretError}</p>
+          </div>
+        )}
+
         {/* Empty State before search */}
         {!hasSearched && !report && (
           <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-3">
@@ -186,7 +221,7 @@ export const TrackReportPage: React.FC = () => {
             </div>
             <h2 className="text-lg font-bold text-[#102542]">No Report Currently Selected</h2>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Enter a reference code above or choose one of the sample demonstration cases to inspect the live accountability timeline.
+              Enter a reference code above or choose one of the sample demonstration cases to inspect its recorded timeline.
             </p>
           </div>
         )}
@@ -198,7 +233,7 @@ export const TrackReportPage: React.FC = () => {
               <div className="bg-[#EAF7F1] border border-[#087F5B]/30 rounded-2xl p-4 text-xs text-[#087F5B] flex items-center gap-2">
                 <Lock className="w-4 h-4 shrink-0" />
                 <span>
-                  <strong>Reporter Verification Active:</strong> Viewing report with private reporter credentials. Contact details and internal follow-up notifications enabled.
+                  <strong>Tracking secret verified:</strong> This secret matches the report stored on this device, so you are viewing your full device-local record. It has not been transmitted to CivicAlert or any agency, and no notifications are enabled.
                 </span>
               </div>
             )}
@@ -213,7 +248,7 @@ export const TrackReportPage: React.FC = () => {
             <div className="bg-slate-100 rounded-xl p-4 text-xs text-slate-500 flex items-start gap-2.5">
               <ShieldAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
               <p>
-                <strong>Public Projection Privacy:</strong> Sensitive reporter contact details and precise home coordinates are withheld from public view. To view this incident on the map alongside nearby community reports, visit the{' '}
+                <strong>Public view privacy:</strong> Reporter contact details and precise coordinates are never included in the public view; only an approximate grid-snapped location is shown. To view this incident on the map alongside nearby community reports, visit the{' '}
                 <Link to="/reports" className="text-[#087F5B] font-semibold underline">
                   Public Reports Map
                 </Link>

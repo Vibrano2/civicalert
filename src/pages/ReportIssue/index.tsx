@@ -6,6 +6,8 @@ import * as z from 'zod';
 import { REPORT_CATEGORIES } from '../../data/categories';
 import { ReportCategorySlug } from '../../types';
 import { reportService } from '../../services/reportService';
+import { stripImageMetadata, validatePhotoFile } from '../../services/imageProcessing';
+import { NIGERIAN_STATES } from '../../data/nigerianStates';
 import { LocationPickerMap } from '../../components/maps/LocationPickerMap';
 import { Button } from '../../components/common/Button';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
@@ -44,9 +46,35 @@ export const reportSchema = z.object({
   hidePublicName: z.boolean().default(true),
   reporterName: z.string().optional(),
   reporterContact: z.string().optional(),
-  lat: z.number(),
-  lng: z.number(),
+  // No default pin: undefined until the reporter clicks the map or
+  // uses GPS, so a report can never silently inherit someone else's
+  // (previously Lagos) coordinates.
+  lat: z.number().optional(),
+  lng: z.number().optional(),
   photoUrl: z.string().optional(),
+  consent: z.boolean().default(false),
+}).superRefine((data, ctx) => {
+  if (data.lat === undefined || data.lng === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['lat'],
+      message: 'Please set the incident location: click the map or use GPS.',
+    });
+  }
+  if (!data.consent) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['consent'],
+      message: 'Please confirm you understand this demonstration stores the report only on this device.',
+    });
+  }
+  if (!data.hidePublicName && !(data.reporterName ?? '').trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['reporterName'],
+      message: 'Enter a display name, or tick "Hide my name".',
+    });
+  }
 });
 
 type ReportFormValues = z.infer<typeof reportSchema>;
@@ -77,16 +105,17 @@ export const ReportIssuePage: React.FC = () => {
       categorySlug: initialCategory,
       title: '',
       description: '',
-      state: 'Lagos',
-      generalArea: 'Lagos Mainland / Yaba Axis',
+      state: '',
+      generalArea: '',
       streetAddress: '',
       postcodeRaw: '',
       hidePublicName: true,
       reporterName: '',
       reporterContact: '',
-      lat: 6.5244,
-      lng: 3.3792,
+      lat: undefined,
+      lng: undefined,
       photoUrl: '',
+      consent: false,
     },
     mode: 'onTouched',
   });
@@ -114,6 +143,7 @@ export const ReportIssuePage: React.FC = () => {
 
   // Photo State
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
 
   // Submission State
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -134,30 +164,32 @@ export const ReportIssuePage: React.FC = () => {
   ];
 
   // Handle Photo Upload with Client Validation
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setPhotoError(null);
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     const file = files[0];
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-
-    if (!allowedTypes.includes(file.type)) {
-      setPhotoError('Unsupported file type. Please upload a JPEG, PNG, or WebP photo.');
+    // Size, declared type AND magic bytes — a renamed non-image file
+    // labelled image/png is rejected here, before decoding.
+    const validation = await validatePhotoFile(file);
+    if (!validation.ok) {
+      setPhotoError(validation.error);
       return;
     }
 
-    const maxSizeInBytes = 5 * 1024 * 1024; // 5MB cap
-    if (file.size > maxSizeInBytes) {
-      setPhotoError('Image size exceeds 5MB limit. Please select a smaller photograph.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setValue('photoUrl', reader.result as string, { shouldValidate: true });
-    };
-    reader.readAsDataURL(file);
+    // Re-encode through a canvas so EXIF/metadata (GPS, camera serial)
+    // is stripped before storage. If that fails, refuse the photo —
+    // the original file is never stored.
+    stripImageMetadata(file)
+      .then((dataUrl) => setValue('photoUrl', dataUrl, { shouldValidate: true }))
+      .catch((err) =>
+        setPhotoError(
+          err instanceof Error
+            ? err.message
+            : 'This photo could not be processed to remove its embedded metadata, so it was not attached. Please try a different photo or continue without one.'
+        )
+      );
   };
 
   const removePhoto = () => {
@@ -165,54 +197,60 @@ export const ReportIssuePage: React.FC = () => {
     setPhotoError(null);
   };
 
-  const handleUseDemoPhoto = () => {
-    setValue('photoUrl', '/assets/photos/demo-report-drainage.png');
-    setPhotoError(null);
+  // Per-step validation: a step cannot be left until its own fields
+  // are valid, with the errors rendered inline on that step.
+  const stepFields: Record<number, (keyof ReportFormValues)[]> = {
+    1: ['categorySlug'],
+    2: [],
+    3: ['state', 'generalArea', 'lat', 'lng'],
+    4: ['title', 'description'],
+    5: ['consent', 'reporterName'],
+  };
+  const handleNextFromStep = async (step: number) => {
+    if (step === 2 && photoError) return;
+    const fields = stepFields[step] ?? [];
+    const valid = fields.length === 0 ? true : await trigger(fields);
+    if (valid) setCurrentStep(step + 1);
   };
 
-  // Step navigation helpers before advancing
-  const handleNextFromStep = (step: number) => {
-    if (step === 1) {
-      if (watchedCategory) setCurrentStep(2);
-    } else if (step === 2) {
-      // Evidence is optional in prototype, but if provided it is valid
-      setCurrentStep(3);
-    } else if (step === 3) {
-      setCurrentStep(4);
-    } else if (step === 4) {
-      setCurrentStep(5);
-    } else if (step === 5) {
-      setCurrentStep(6);
-    }
-  };
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const onFormSubmit = (data: ReportFormValues) => {
+  const onFormSubmit = async (data: ReportFormValues) => {
     setIsSubmitting(true);
+    setSubmitError(null);
 
-    setTimeout(() => {
-      const result = reportService.createReport({
+    try {
+      const result = await reportService.createReport({
         categorySlug: data.categorySlug,
-        title: data.title.trim() || `${REPORT_CATEGORIES.find((c) => c.slug === data.categorySlug)?.title} at ${data.generalArea}`,
-        description: data.description.trim() || 'Community environmental hazard documented for review.',
-        lat: data.lat,
-        lng: data.lng,
+        title: data.title.trim(),
+        description: data.description.trim(),
+        // Validated present by the schema (explicit pin required).
+        lat: data.lat as number,
+        lng: data.lng as number,
         streetAddress: data.streetAddress?.trim(),
-        generalArea: data.generalArea.trim() || 'Metropolitan Community',
+        generalArea: data.generalArea.trim(),
         state: data.state,
         postcodeRaw: data.postcodeRaw?.trim() || undefined,
         hidePublicName: data.hidePublicName,
         reporterName: data.hidePublicName ? undefined : data.reporterName?.trim(),
         reporterContact: data.reporterContact?.trim() || undefined,
-        photoUrl: data.photoUrl || '/assets/photos/demo-report-drainage.png',
+        photoUrl: data.photoUrl || undefined,
         photoAlt: data.title || 'Report evidence photograph',
       });
 
-      setIsSubmitting(false);
       setSubmissionResult({
         publicId: result.report.publicId,
         trackingSecret: result.trackingSecret,
       });
-    }, 600);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'This report could not be saved on this device. Nothing was recorded.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const copySecret = () => {
@@ -239,10 +277,10 @@ export const ReportIssuePage: React.FC = () => {
                 <DemoDataBadge size="md" />
               </div>
               <h1 className="text-3xl font-extrabold text-[#102542]">
-                Demonstration Report Recorded!
+                Demonstration Report Saved on This Device
               </h1>
               <p className="text-sm text-[#475569] max-w-lg mx-auto">
-                Your report has been saved to local browser storage for demonstration and workflow verification.
+                Your report is stored only in this browser. It has not been transmitted to CivicAlert or any agency, it is not published on the public board, and nobody else can see it. Do not use this demonstration for a real emergency — call 112 or 767.
               </p>
             </div>
 
@@ -250,13 +288,13 @@ export const ReportIssuePage: React.FC = () => {
             <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-left space-y-4">
               <div>
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                  Public Report Reference ID
+                  Report Reference ID (private to this device)
                 </span>
                 <span className="text-2xl font-mono font-extrabold text-[#102542]">
                   {submissionResult.publicId}
                 </span>
                 <span className="text-xs text-slate-500 block mt-1">
-                  Shareable reference visible on public boards.
+                  Not published anywhere. Use it with your tracking secret, on this device, to view your report.
                 </span>
               </div>
 
@@ -278,7 +316,7 @@ export const ReportIssuePage: React.FC = () => {
                   {submissionResult.trackingSecret}
                 </div>
                 <span className="text-[11px] text-slate-500 block mt-1">
-                  Keep this secret safe. In production, tracking secrets use 128-bit cryptographic randomness and only the secret hash is stored on the server.
+                  Keep this secret safe — it is the only way to view this report, and it cannot be recovered. It was generated with cryptographic randomness in your browser; only a SHA-256 hash of it is stored, in this browser, with the report.
                 </span>
               </div>
             </div>
@@ -287,7 +325,7 @@ export const ReportIssuePage: React.FC = () => {
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 text-left flex items-start gap-3">
               <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <div>
-                <strong>Local Demonstration Notice:</strong> This report is saved locally in demonstration mode and has <strong>not</strong> been submitted to an official government agency or statutory emergency service.
+                <strong>Local Demonstration Notice:</strong> This report exists only in this browser&apos;s storage and will be lost if that storage is cleared. It has <strong>not</strong> been submitted to CivicAlert, any government agency, or any emergency service, and no one will act on it.
               </div>
             </div>
 
@@ -298,9 +336,9 @@ export const ReportIssuePage: React.FC = () => {
                   Track This Report Now
                 </Button>
               </Link>
-              <Link to="/reports" className="w-full sm:w-auto">
+              <Link to="/" className="w-full sm:w-auto">
                 <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  View Public Reports Map
+                  Back to Home
                 </Button>
               </Link>
             </div>
@@ -334,6 +372,12 @@ export const ReportIssuePage: React.FC = () => {
           <p className="mt-2 text-sm sm:text-base text-[#475569]">
             Step-by-step documentation to capture location, photos, and context for civic oversight.
           </p>
+          <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 flex items-start gap-3">
+            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <p>
+              <strong>Demonstration only:</strong> there is no backend yet. Anything you enter is stored only on this device, is not transmitted to CivicAlert or any agency, and will not be published or acted on. Do not report a real emergency here — call 112 or 767.
+            </p>
+          </div>
         </div>
 
         {/* Wizard Stepper Bar */}
@@ -379,6 +423,13 @@ export const ReportIssuePage: React.FC = () => {
             })}
           </div>
         </div>
+
+        {submitError && currentStep !== 6 && (
+          <div role="alert" className="mb-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-lg flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{submitError}</span>
+          </div>
+        )}
 
         {/* Step Container Form */}
         <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-md">
@@ -488,7 +539,7 @@ export const ReportIssuePage: React.FC = () => {
                     </button>
                   </div>
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>✓ Photo attached ready for upload</span>
+                    <span>✓ Photo processed on this device (embedded metadata removed) and ready to save locally</span>
                     <button
                       type="button"
                       onClick={removePhoto}
@@ -520,23 +571,16 @@ export const ReportIssuePage: React.FC = () => {
                     <p className="text-xs text-slate-400">Supported: JPEG, PNG, WebP (Max 5MB)</p>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-center gap-3">
-                    <span className="text-xs text-slate-400">For testing:</span>
-                    <button
-                      type="button"
-                      onClick={handleUseDemoPhoto}
-                      className="text-xs font-bold text-[#102542] bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors"
-                    >
-                      Use Sample Drainage Photo
-                    </button>
-                  </div>
+                  <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
+                    A photo is optional. If you continue without one, no photo will be attached — a sample image is never substituted as your evidence.
+                  </p>
                 </div>
               )}
 
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-[#087F5B] shrink-0 mt-0.5" />
                 <p>
-                  <strong>Metadata & Privacy Security:</strong> In production, image geolocation EXIF metadata is stripped automatically from public images, and original media is kept in private encrypted storage.
+                  <strong>Metadata & privacy:</strong> your photo is re-encoded in your browser before it is saved, which removes embedded EXIF metadata such as GPS location and camera serial. The original file is not kept, and nothing is uploaded anywhere — there is no server in this demonstration.
                 </p>
               </div>
 
@@ -570,11 +614,26 @@ export const ReportIssuePage: React.FC = () => {
               <LocationPickerMap
                 initialLat={watchedLat}
                 initialLng={watchedLng}
-                onLocationChange={(lat, lng) => {
-                  setValue('lat', lat);
-                  setValue('lng', lng);
+                onLocationChange={(lat, lng, accuracy) => {
+                  setValue('lat', lat, { shouldValidate: true });
+                  setValue('lng', lng, { shouldValidate: true });
+                  setGpsAccuracy(accuracy ?? null);
                 }}
               />
+              {errors.lat && (
+                <p role="alert" className="text-xs text-red-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>{errors.lat.message}</span>
+                </p>
+              )}
+              {watchedLat !== undefined && watchedLng !== undefined && (
+                <p className="text-xs text-slate-600">
+                  Pin set at {watchedLat.toFixed(4)}, {watchedLng.toFixed(4)}
+                  {gpsAccuracy !== null
+                    ? ` — GPS accuracy about ±${Math.round(gpsAccuracy)} metres. Drag the pin if it is not on the incident.`
+                    : ' — set manually. Drag the pin or click again to correct it.'}
+                </p>
+              )}
 
               {/* Address & Jurisdiction Fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -587,14 +646,12 @@ export const ReportIssuePage: React.FC = () => {
                     {...register('state')}
                     className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm text-[#102542] focus:ring-2 focus:ring-[#087F5B] focus:border-[#087F5B] min-h-[44px]"
                   >
-                    <option value="Lagos">Lagos State</option>
-                    <option value="Abuja FCT">Abuja (FCT)</option>
-                    <option value="Rivers">Rivers State</option>
-                    <option value="Oyo">Oyo State</option>
-                    <option value="Kano">Kano State</option>
-                    <option value="Enugu">Enugu State</option>
-                    <option value="Delta">Delta State</option>
-                    <option value="Ogun">Ogun State</option>
+                    <option value="">Select a state…</option>
+                    {NIGERIAN_STATES.map((stateOption) => (
+                      <option key={stateOption.value} value={stateOption.value}>
+                        {stateOption.label}
+                      </option>
+                    ))}
                   </select>
                   {errors.state && (
                     <p role="alert" className="text-xs text-red-600 mt-1">{errors.state.message}</p>
@@ -735,7 +792,7 @@ export const ReportIssuePage: React.FC = () => {
               <div>
                 <h2 className="text-xl font-bold text-[#102542]">Step 5: Privacy Settings</h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Control how your information is displayed on public civic dashboards.
+                  Control what is stored with your report on this device. Reports submitted in this demonstration are not published at all.
                 </p>
               </div>
 
@@ -759,13 +816,13 @@ export const ReportIssuePage: React.FC = () => {
                       Hide my name from public reports
                     </span>
                     <span className="text-xs text-slate-600 leading-relaxed block mt-1">
-                      When checked, your report will appear publicly under an anonymous label (e.g. &quot;Citizen Reporter (Name withheld)&quot;).
+                      When checked, your name is not stored with the report at all. (Reports in this demonstration are never published, with or without a name.)
                     </span>
                   </div>
                 </label>
 
                 <div className="pt-3 border-t border-[#087F5B]/20 text-xs text-slate-600">
-                  <strong>Important Notice:</strong> Hiding your name on public boards is not the same as full anonymity. If you supply contact details for updates, they remain securely accessible to authorized CivicAlert moderation staff for verification purposes.
+                  <strong>Important notice:</strong> this demonstration has no backend and no moderation staff. Anything you enter stays in this browser only; hiding your name simply means it is not stored with the report.
                 </div>
               </div>
 
@@ -781,12 +838,15 @@ export const ReportIssuePage: React.FC = () => {
                     placeholder="e.g. Tunde A. or Neighborhood Resident"
                     className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm text-[#102542] focus:ring-2 focus:ring-[#087F5B] focus:border-[#087F5B] min-h-[44px]"
                   />
+                  {errors.reporterName && (
+                    <p role="alert" className="text-xs text-red-600 mt-1">{errors.reporterName.message}</p>
+                  )}
                 </div>
               )}
 
               <div>
                 <label htmlFor="reporter-contact" className="block text-xs font-bold text-[#102542] uppercase tracking-wider mb-1">
-                  Private Contact (Optional Email / Phone for Updates)
+                  Contact (Optional — stored only on this device)
                 </label>
                 <input
                   id="reporter-contact"
@@ -796,8 +856,35 @@ export const ReportIssuePage: React.FC = () => {
                   className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm text-[#102542] focus:ring-2 focus:ring-[#087F5B] focus:border-[#087F5B] min-h-[44px]"
                 />
                 <span className="text-[11px] text-slate-500 block mt-1">
-                  Stored confidentially. Used solely for report lifecycle notifications.
+                  Kept only in this browser with your report and never shown publicly. No notifications can be sent in this demonstration, so only add this if you want it recorded locally.
                 </span>
+              </div>
+
+              <div className="bg-amber-50 p-5 rounded-2xl border border-amber-200">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <Controller
+                    name="consent"
+                    control={control}
+                    render={({ field }) => (
+                      <input
+                        type="checkbox"
+                        checked={field.value}
+                        onChange={(e) => field.onChange(e.target.checked)}
+                        className="mt-1 w-5 h-5 text-[#087F5B] rounded border-slate-300 focus:ring-[#087F5B]"
+                        aria-label="I understand this demonstration stores my report only on this device"
+                      />
+                    )}
+                  />
+                  <span className="text-sm text-amber-900">
+                    <strong>I understand</strong> this is a demonstration: my report is stored
+                    only in this browser, is not transmitted to CivicAlert or any agency, is not
+                    published, and nobody will act on it. It is not for real emergencies (call
+                    112 or 767).
+                  </span>
+                </label>
+                {errors.consent && (
+                  <p role="alert" className="text-xs text-red-600 mt-2">{errors.consent.message}</p>
+                )}
               </div>
 
               <div className="pt-6 border-t border-slate-100 flex justify-between">
@@ -818,11 +905,33 @@ export const ReportIssuePage: React.FC = () => {
 
           {/* STEP 6: REVIEW AND SUBMIT */}
           {currentStep === 6 && (
-            <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-6">
+            <form
+              onSubmit={handleSubmit(onFormSubmit, (formErrors) => {
+                const stepForField: Record<string, number> = {
+                  categorySlug: 1,
+                  state: 3,
+                  generalArea: 3,
+                  lat: 3,
+                  lng: 3,
+                  title: 4,
+                  description: 4,
+                  consent: 5,
+                  reporterName: 5,
+                };
+                const badSteps = Object.keys(formErrors)
+                  .map((field) => stepForField[field])
+                  .filter((step): step is number => step !== undefined);
+                setSubmitError(
+                  'Some details are missing or invalid. You have been taken back to the first step that needs attention.'
+                );
+                if (badSteps.length > 0) setCurrentStep(Math.min(...badSteps));
+              })}
+              className="space-y-6"
+            >
               <div>
                 <h2 className="text-xl font-bold text-[#102542]">Step 6: Review & Submit</h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Verify your report details before submitting to the demonstration database.
+                  Verify your report details before saving them on this device. There is no demonstration database and nothing is transmitted.
                 </p>
               </div>
 
@@ -869,7 +978,13 @@ export const ReportIssuePage: React.FC = () => {
                       Coordinates:
                     </span>
                     <span className="font-mono text-slate-600">
-                      {watchedLat.toFixed(4)}, {watchedLng.toFixed(4)}
+                      {watchedLat !== undefined && watchedLng !== undefined
+                        ? `${watchedLat.toFixed(4)}, ${watchedLng.toFixed(4)}${
+                            gpsAccuracy !== null
+                              ? ` (GPS ±${Math.round(gpsAccuracy)} m)`
+                              : ' (manual pin)'
+                          }`
+                        : 'No pin set — go back to Step 3'}
                     </span>
                   </div>
                   <div>
@@ -885,7 +1000,8 @@ export const ReportIssuePage: React.FC = () => {
                       Public Visibility:
                     </span>
                     <span className="font-semibold text-[#087F5B]">
-                      {watchedHidePublicName ? 'Name Hidden' : watchedReporterName || 'Identified'}
+                      Private on this device — not published
+                      {watchedHidePublicName ? ' • name not stored' : watchedReporterName ? ` • name: ${watchedReporterName}` : ''}
                     </span>
                   </div>
                 </div>
@@ -913,9 +1029,16 @@ export const ReportIssuePage: React.FC = () => {
                   <span>Demonstration Mode Confirmation</span>
                 </div>
                 <p>
-                  By clicking Submit, you acknowledge that this report is saved locally for demonstration and civic-tech architecture testing. It is not transmitted to a government agency or emergency dispatch service.
+                  By clicking save, you acknowledge that this report is stored only in this browser for demonstration, is not published, and is not transmitted to CivicAlert, any government agency, or any emergency service. Nobody will act on it.
                 </p>
               </div>
+
+              {submitError && (
+                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-lg flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{submitError}</span>
+                </div>
+              )}
 
               <div className="pt-6 border-t border-slate-100 flex justify-between items-center">
                 <Button variant="outline" size="md" onClick={() => setCurrentStep(5)}>
@@ -929,7 +1052,7 @@ export const ReportIssuePage: React.FC = () => {
                   className="font-bold shadow-md"
                   rightIcon={<CheckCircle2 className="w-5 h-5" />}
                 >
-                  Submit Demonstration Report
+                  Save Demonstration Report on This Device
                 </Button>
               </div>
             </form>

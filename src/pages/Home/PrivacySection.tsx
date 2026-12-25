@@ -48,7 +48,7 @@ export const PrivacySection: React.FC = () => {
                 Not Full Anonymity
               </h3>
               <p className="text-xs text-[#475569] leading-relaxed">
-                Hiding your public name is not equivalent to anonymous whistleblowing. If you provide an email or phone for updates, it is stored privately.
+                Hiding your public name is not equivalent to anonymous whistleblowing. In this demonstration there is no backend: anything you enter stays in your own browser and is not transmitted anywhere.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 font-medium">
@@ -84,11 +84,11 @@ export const PrivacySection: React.FC = () => {
                 Redacted Public Projections
               </h3>
               <p className="text-xs text-[#475569] leading-relaxed">
-                Sensitive contact details, private investigator notes, and identifying image EXIF metadata are stripped before public view creation.
+                In this demonstration, reports are stored only on the reporter's device and are not published. Public views never include reporter contact details or precise coordinates, and uploaded photos are re-encoded in the browser to remove embedded EXIF metadata before they are saved.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 font-medium">
-              Strictly vetted data projections.
+              Demo-state wording; production controls are not built yet.
             </div>
           </div>
         </div>
@@ -99,7 +99,7 @@ export const PrivacySection: React.FC = () => {
             to="/privacy"
             className="inline-flex items-center gap-2 text-sm font-bold text-[#087F5B] hover:text-[#066347] transition-colors"
           >
-            <span>Read our complete Data Privacy & Retention Policy</span>
+            <span>Read how this demonstration handles data</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

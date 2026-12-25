@@ -23,7 +23,7 @@ export const ReportDetailsPage: React.FC = () => {
 
   useEffect(() => {
     if (publicId) {
-      const found = reportService.getReportByPublicId(publicId);
+      const found = reportService.getPublicReportById(publicId);
       setReport(found || null);
     }
   }, [publicId]);
@@ -171,7 +171,7 @@ export const ReportDetailsPage: React.FC = () => {
                     className="w-full h-56 object-cover"
                   />
                   <div className="p-2.5 bg-white text-[11px] text-slate-500 border-t border-slate-100">
-                    Vetted photographic evidence. Geolocation EXIF stripped.
+                    Seeded demonstration photo. Reports submitted in this demo are private to the reporter's device and are not published here.
                   </div>
                 </div>
               )}

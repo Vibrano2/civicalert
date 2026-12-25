@@ -42,7 +42,7 @@ export const ForAuthoritiesSection: React.FC = () => {
               Actionable Intelligence For Sanitation & Environmental Bodies
             </h2>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              CivicAlert equips authorised municipal officers, state waste boards, and environmental task forces with verified geographic evidence, status audit trails, and jurisdiction-filtered incident queues.
+              A future CivicAlert pilot would give authorised municipal officers, state waste boards, and environmental task forces mapped reports, status audit trails, and jurisdiction-filtered incident queues. This preview is illustrative only — no authority has access or receives reports.
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export const ForAuthoritiesSection: React.FC = () => {
               <span>Evidence Verification</span>
             </div>
             <p className="text-xs text-slate-300 leading-normal">
-              Inspect citizen photo documentation with verified timestamps before mobilizing municipal field crews.
+              Inspect citizen photo documentation and report timestamps before mobilizing municipal field crews (illustrative preview).
             </p>
           </div>
 
@@ -244,7 +244,7 @@ export const ForAuthoritiesSection: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded text-[10px] text-white">
-                    Verified Photographic Evidence
+                    Illustrative Photographic Evidence (Demo)
                   </div>
                 </div>
               )}

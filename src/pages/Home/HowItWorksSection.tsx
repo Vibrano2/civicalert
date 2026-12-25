@@ -25,15 +25,15 @@ export const HowItWorksSection: React.FC = () => {
       description:
         'Choose whether to hide your name on the public board, review your details, and submit to generate your private tracking reference.',
       icon: Send,
-      detail: 'Reports are stored securely and prepared for moderator safety and deduplication checks.',
+      detail: 'In this demonstration your report is stored only in your browser. Moderator safety and deduplication checks are planned for the production system.',
     },
     {
       step: 4,
       title: 'Track updates and follow up',
       description:
-        'Follow your incident lifecycle through Submitted, Under Review, In Progress, and Resolved milestones with verifiable evidence logs.',
+        'In a production system you would follow your incident through Submitted, Under Review, In Progress, and Resolved milestones. Demonstration cases show this lifecycle illustratively.',
       icon: CheckCircle2,
-      detail: 'If a report remains stagnant, use the "Flag for Follow-up" reminder to prompt moderator review.',
+      detail: 'The "Flag for Follow-up" button records a marker in your browser only in this demonstration; it prompts no moderator review.',
     },
   ];
 
@@ -94,7 +94,7 @@ export const HowItWorksSection: React.FC = () => {
         <div className="mt-12 bg-amber-50/80 border border-amber-200 rounded-xl p-4 sm:p-5 flex items-start gap-3.5 max-w-3xl mx-auto">
           <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm text-amber-900 leading-relaxed">
-            <strong>Important Workflow Clarification:</strong> Submitting a report records your documentation in the CivicAlert database. It does not automatically guarantee or promise dispatch of public emergency crews or statutory agencies until official operational partnerships are established.
+            <strong>Important Workflow Clarification:</strong> In this demonstration, submitting a report stores it only in your browser — there is no CivicAlert database yet and nothing is transmitted. It does not guarantee or promise dispatch of public emergency crews or statutory agencies; no operational partnerships are established.
           </div>
         </div>
       </div>

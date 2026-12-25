@@ -47,7 +47,7 @@ export const AboutPage: React.FC = () => {
               </li>
               <li className="flex items-start gap-2">
                 <span className="font-bold text-[#087F5B] mt-0.5">•</span>
-                <span>A transparent tracking tool that logs incident progress from submission to resolution with verified evidence.</span>
+                <span>A transparent tracking tool that is designed to log incident progress from submission to resolution with recorded evidence. This demonstration has no backend, so reports stay on your device.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="font-bold text-[#087F5B] mt-0.5">•</span>
@@ -55,7 +55,7 @@ export const AboutPage: React.FC = () => {
               </li>
               <li className="flex items-start gap-2">
                 <span className="font-bold text-[#087F5B] mt-0.5">•</span>
-                <span>A future integration bridge for municipal waste authorities seeking verified, geolocated hazard data.</span>
+                <span>A future integration bridge for municipal waste authorities seeking geolocated hazard data.</span>
               </li>
             </ul>
           </div>
@@ -107,7 +107,7 @@ export const AboutPage: React.FC = () => {
               '7. Allow citizens to flag reports requiring follow-up.',
               '8. Provide future agency-facing report management capabilities.',
               '9. Protect personal information through coarse grid snapping and redacted projections.',
-              '10. Create a solid foundation for verified operational municipal pilots.',
+              '10. Create a solid foundation for future operational municipal pilots.',
             ].map((obj, i) => (
               <div key={i} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
                 {obj}

@@ -22,7 +22,7 @@ export const AuthoritiesSection: React.FC = () => {
             Connecting Reports With Responsible Authorities
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[#475569]">
-            CivicAlert maps community environmental documentation to potential statutory agencies based on verified jurisdiction, hazard classification, and geographic responsibility.
+            CivicAlert maps community environmental documentation to potential statutory agencies based on hazard classification and likely geographic responsibility. These are potential authorities only — none is a partner and nothing is sent to them in this demonstration.
           </p>
         </div>
 

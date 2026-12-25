@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { ReportIssuePage, reportSchema } from '../pages/ReportIssue';
 import { REPORT_CATEGORIES } from '../data/categories';
@@ -32,40 +32,38 @@ describe('Report Form and Validation Requirements', () => {
     expect(screen.getByText('Illegal Waste Dumping')).toBeInTheDocument();
   });
 
-  it('navigates through steps and verifies default privacy checkbox is checked', () => {
+  it('blocks advancing past Location until state, area, and an explicit pin are set (no Lagos defaults)', async () => {
     render(
       <BrowserRouter>
         <ReportIssuePage />
       </BrowserRouter>
     );
 
-    // Step 1 -> Step 2
-    const toEvidenceBtn = screen.getByText('Continue to Evidence');
-    fireEvent.click(toEvidenceBtn);
-    expect(screen.getByText('Step 2: Add Photo Evidence')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Continue to Evidence'));
+    await waitFor(() =>
+      expect(screen.getByText('Step 2: Add Photo Evidence')).toBeInTheDocument()
+    );
 
-    // Step 2 -> Step 3
-    const toLocationBtn = screen.getByText('Continue to Location');
-    fireEvent.click(toLocationBtn);
+    fireEvent.click(screen.getByText('Continue to Location'));
+    await waitFor(() =>
+      expect(screen.getByText('Step 3: Set Location')).toBeInTheDocument()
+    );
+
+    // No prefilled state/area/pin.
+    expect((screen.getByLabelText(/State/i) as HTMLSelectElement).value).toBe('');
+    expect((screen.getByLabelText(/General Area/i) as HTMLInputElement).value).toBe('');
+    expect(screen.getByText(/No pin set yet/i)).toBeInTheDocument();
+    // All 36 states + FCT are offered.
+    expect(screen.getByRole('option', { name: 'Zamfara State' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Abuja (FCT)' })).toBeInTheDocument();
+
+    // Advancing without the required fields is blocked with inline errors.
+    fireEvent.click(screen.getByText('Continue to Description'));
+    await waitFor(() =>
+      expect(screen.getByText(/Please select a state/i)).toBeInTheDocument()
+    );
     expect(screen.getByText('Step 3: Set Location')).toBeInTheDocument();
-
-    // Step 3 -> Step 4
-    const toDescBtn = screen.getByText('Continue to Description');
-    fireEvent.click(toDescBtn);
-    expect(screen.getByText('Step 4: Describe the Issue')).toBeInTheDocument();
-
-    // Step 4 -> Step 5
-    const toPrivacyBtn = screen.getByText('Continue to Privacy Choice');
-    fireEvent.click(toPrivacyBtn);
-    expect(screen.getByText('Step 5: Privacy Settings')).toBeInTheDocument();
-
-    // Verify Default Privacy Checkbox state
-    const privacyCheckbox = screen.getByRole('checkbox', {
-      name: /hide my name from public reports/i,
-    }) as HTMLInputElement;
-
-    expect(privacyCheckbox).toBeInTheDocument();
-    expect(privacyCheckbox.checked).toBe(true);
+    expect(screen.queryByText('Step 4: Describe the Issue')).not.toBeInTheDocument();
   });
 
   it('phone mockup clearly labels sample postcode as illustrative', () => {
@@ -120,6 +118,7 @@ describe('Report Form and Validation Requirements', () => {
       generalArea: 'Yaba',
       lat: 6.5244,
       lng: 3.3792,
+      consent: true,
     });
     expect(validPayload.success).toBe(true);
     if (validPayload.success) {
