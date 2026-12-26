@@ -11,10 +11,10 @@ export const NotFoundPage: React.FC = () => {
         <CivicAlertPinIcon size={64} variant="green" className="mx-auto" />
         
         <div className="space-y-2">
-          <span className="text-xs font-mono font-bold text-[#087F5B] uppercase tracking-wider">
+          <span className="text-xs font-mono font-bold text-[#0B7A3E] uppercase tracking-wider">
             Error 404
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#102542]">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0F2747]">
             Page Not Found
           </h1>
           <p className="text-sm text-[#475569] leading-relaxed">

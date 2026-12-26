@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Crosshair, MapPin, AlertCircle, Check } from 'lucide-react';
 import { Button } from '../common/Button';
+import { publicMode } from '../../services/publicData';
 
 interface LocationPickerProps {
   initialLat?: number;
@@ -20,7 +21,7 @@ const pickerMarkerIcon = L.divIcon({
   className: 'custom-picker-pin',
   html: `
     <div style="
-      background-color: #087F5B;
+      background-color: #0B7A3E;
       width: 36px;
       height: 36px;
       border-radius: 50% 50% 50% 0;
@@ -181,8 +182,8 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm text-[#102542] font-semibold">
-          <MapPin className="w-4 h-4 text-[#087F5B]" />
+        <div className="flex items-center gap-2 text-sm text-[#0F2747] font-semibold">
+          <MapPin className="w-4 h-4 text-[#0B7A3E]" />
           <span>Pin Location on Map</span>
         </div>
 
@@ -192,7 +193,7 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
           size="sm"
           onClick={handleUseGPS}
           isLoading={isLocating}
-          leftIcon={gpsSuccess ? <Check className="w-4 h-4 text-[#087F5B]" /> : <Crosshair className="w-4 h-4 text-[#087F5B]" />}
+          leftIcon={gpsSuccess ? <Check className="w-4 h-4 text-[#0B7A3E]" /> : <Crosshair className="w-4 h-4 text-[#0B7A3E]" />}
           className="text-xs font-semibold py-1.5 border-slate-300"
         >
           {isLocating ? 'Locating...' : 'Use My GPS Location'}
@@ -201,7 +202,7 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
 
       <div className="relative">
         <div ref={mapContainerRef} className={className} />
-        <div className="absolute top-2 left-2 z-[400] bg-white/95 px-2.5 py-1 rounded shadow-xs text-xs font-mono text-[#102542] border border-slate-200">
+        <div className="absolute top-2 left-2 z-[400] bg-white/95 px-2.5 py-1 rounded shadow-xs text-xs font-mono text-[#0F2747] border border-slate-200">
           {currentCoords
             ? `Lat: ${currentCoords.lat.toFixed(4)}, Lng: ${currentCoords.lng.toFixed(4)}${
                 gpsAccuracy !== null ? ` (±${Math.round(gpsAccuracy)} m)` : ''
@@ -212,13 +213,16 @@ export const LocationPickerMap: React.FC<LocationPickerProps> = ({
 
       {locationStatus && (
         <div className="flex items-start gap-2 text-xs text-[#475569] bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-          <AlertCircle className="w-4 h-4 text-[#087F5B] shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 text-[#0B7A3E] shrink-0 mt-0.5" />
           <span>{locationStatus}</span>
         </div>
       )}
 
       <p className="text-xs text-slate-500">
-        <strong>Privacy:</strong> in this demonstration your precise pin is stored only in this browser with your report and is never published or transmitted. Demonstration reports on the public board show only a ~200-metre grid location.
+        <strong>Privacy:</strong>{' '}
+        {publicMode() === 'live'
+          ? 'your precise pin is sent to CivicAlert privately for moderation and is never published. If approved, the public pin is snapped to an approximate 1.1 km grid and can be coarsened or hidden by moderators.'
+          : 'in this demonstration your precise pin is stored only in this browser with your report and is never published or transmitted. Demonstration reports on the public board show only a ~200-metre grid location.'}
       </p>
     </div>
   );

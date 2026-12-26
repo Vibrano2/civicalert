@@ -26,15 +26,15 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-[#087F5B] text-white hover:bg-[#066347] active:bg-[#054d37] focus-visible:ring-[#087F5B] shadow-sm',
+      'bg-[#0B7A3E] text-white hover:bg-[#095F31] active:bg-[#054d37] focus-visible:ring-[#0B7A3E] shadow-sm',
     secondary:
-      'bg-[#102542] text-white hover:bg-[#1a385f] active:bg-[#0b1b31] focus-visible:ring-[#102542] shadow-sm',
+      'bg-[#0F2747] text-white hover:bg-[#1a385f] active:bg-[#0b1b31] focus-visible:ring-[#0F2747] shadow-sm',
     outline:
-      'border-2 border-[#102542] text-[#102542] bg-transparent hover:bg-slate-50 active:bg-slate-100 focus-visible:ring-[#102542]',
+      'border-2 border-[#0F2747] text-[#0F2747] bg-transparent hover:bg-slate-50 active:bg-slate-100 focus-visible:ring-[#0F2747]',
     mint:
-      'bg-[#EAF7F1] text-[#087F5B] border border-[#087F5B]/30 hover:bg-[#daf0e5] active:bg-[#c8e9d9] focus-visible:ring-[#087F5B]',
+      'bg-[#E8F5EC] text-[#0B7A3E] border border-[#0B7A3E]/30 hover:bg-[#daf0e5] active:bg-[#c8e9d9] focus-visible:ring-[#0B7A3E]',
     ghost:
-      'text-[#102542] hover:bg-slate-100 active:bg-slate-200 focus-visible:ring-slate-400',
+      'text-[#0F2747] hover:bg-slate-100 active:bg-slate-200 focus-visible:ring-slate-400',
   };
 
   const sizeStyles = {

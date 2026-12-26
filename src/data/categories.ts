@@ -1,9 +1,15 @@
+/**
+ * Canonical Phase 1 taxonomy: five environmental categories + other
+ * (PRD section 4 / app-flow "5 environmental categories and Other").
+ * Slugs must match backend PHASE1_CATEGORIES exactly; the API rejects
+ * unknown slugs with invalid_category. Do not rename locally.
+ */
 import { ReportCategory } from '../types';
 
 export const REPORT_CATEGORIES: ReportCategory[] = [
   {
     id: 'cat-1',
-    slug: 'illegal-waste',
+    slug: 'illegal-dumping',
     title: 'Illegal Waste Dumping',
     shortDescription: 'Unauthorised trash heaps, industrial refuse, and litter accumulation endangering public spaces.',
     fullDescription: 'Report unauthorised refuse heaps, illegal dumping in vacant plots, burning of solid waste, or commercial dumping in residential zones that violate sanitation standards.',
@@ -36,7 +42,7 @@ export const REPORT_CATEGORIES: ReportCategory[] = [
   },
   {
     id: 'cat-4',
-    slug: 'sewage',
+    slug: 'sewage-overflow',
     title: 'Sewage Overflow',
     shortDescription: 'Burst septic pipes, blackwater discharge, and untreated human waste in public corridors.',
     fullDescription: 'Report septic tank overflows, broken municipal or residential sewage discharge pipes, raw effluent pooling in gutters, and biohazard leaks posing acute health dangers.',
@@ -53,6 +59,17 @@ export const REPORT_CATEGORIES: ReportCategory[] = [
     fullDescription: 'Report visible oil slicks, industrial effluent pipes discharging foul-smelling or discoloured chemicals into community streams, lagoons, boreholes, or wetlands.',
     iconName: 'Waves',
     image: '/assets/photos/issue-water-pollution.png',
+    phase: 1,
+    active: true,
+  },
+  {
+    id: 'cat-6',
+    slug: 'other-environmental',
+    title: 'Other Environmental Hazard',
+    shortDescription: 'Environmental hazards that do not fit the categories above.',
+    fullDescription: 'Report other environmental hazards: chemical spills, hazardous waste, severe air pollution or similar dangers to health and the environment.',
+    iconName: 'AlertTriangle',
+    image: '',
     phase: 1,
     active: true,
   },

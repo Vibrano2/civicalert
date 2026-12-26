@@ -10,15 +10,15 @@ interface PinIconProps {
 /**
  * Approved CivicAlert Symbol:
  * Clean vector SVG map pin with exclamation mark inside.
- * Flat green fill (#087F5B), no gradients, recognizable at 32px.
+ * Flat green fill (#0B7A3E), no gradients, recognizable at 32px.
  */
 export const CivicAlertPinIcon: React.FC<PinIconProps> = ({
   size = 32,
   className = '',
   variant = 'green',
 }) => {
-  const pinFill = variant === 'white' ? '#FFFFFF' : '#087F5B';
-  const exclamationColor = variant === 'white' ? '#102542' : '#FFFFFF';
+  const pinFill = variant === 'white' ? '#FFFFFF' : '#0B7A3E';
+  const exclamationColor = variant === 'white' ? '#0F2747' : '#FFFFFF';
 
   return (
     <svg
@@ -69,8 +69,8 @@ export const CivicAlertLogo: React.FC<LogoProps> = ({
 }) => {
   const iconSize = size === 'sm' ? 28 : size === 'lg' ? 42 : 34;
 
-  const civicColor = variant === 'white' ? 'text-white' : 'text-[#102542]';
-  const alertColor = variant === 'white' ? 'text-[#EAF7F1]' : 'text-[#087F5B]';
+  const civicColor = variant === 'white' ? 'text-white' : 'text-[#0F2747]';
+  const alertColor = variant === 'white' ? 'text-[#E8F5EC]' : 'text-[#0B7A3E]';
   const taglineColor = variant === 'white' ? 'text-slate-300' : 'text-[#475569]';
 
   const textSize = size === 'sm' ? 'text-xl' : size === 'lg' ? 'text-3xl' : 'text-2xl';
@@ -87,7 +87,7 @@ export const CivicAlertLogo: React.FC<LogoProps> = ({
           <span className={alertColor}>Alert</span>
         </span>
         {showTagline && (
-          <span className={`text-[11px] font-medium tracking-wide mt-1 ${taglineColor}`}>
+          <span className={`text-xs font-medium tracking-wide mt-1 ${taglineColor}`}>
             Cleaner Communities. Safer Nigeria.
           </span>
         )}
@@ -100,7 +100,7 @@ export const CivicAlertNavLogo: React.FC<{ variant?: 'color' | 'white' }> = ({ v
   return (
     <Link
       to="/"
-      className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#087F5B] rounded-lg p-1"
+      className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7A3E] rounded-lg p-1"
       aria-label="CivicAlert Home"
     >
       <CivicAlertLogo size="md" variant={variant} showTagline={false} />

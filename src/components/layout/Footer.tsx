@@ -5,7 +5,7 @@ import { ShieldAlert, Mail, MapPin, ExternalLink } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#102542] text-slate-300 border-t border-slate-800">
+    <footer className="bg-[#0F2747] text-slate-300 border-t border-slate-800">
       {/* Top Disclaimer Banner */}
       <div className="bg-[#0b1b31] border-b border-slate-800/80 py-4 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-300">
@@ -31,14 +31,15 @@ export const Footer: React.FC = () => {
             </p>
             <div className="pt-2 text-xs text-slate-400 space-y-1">
               <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#087F5B]" />
+                <MapPin className="w-3.5 h-3.5 text-[#0B7A3E]" />
                 <span>Operating across Nigerian metropolitan communities</span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#087F5B]" />
+                <Mail className="w-3.5 h-3.5 text-[#0B7A3E]" />
                 <a href="mailto:contact@civicalert.site" className="hover:text-white transition-colors">
                   contact@civicalert.site
                 </a>
+                <span className="text-slate-400">(mailbox verification pending)</span>
               </div>
             </div>
           </div>
@@ -65,9 +66,9 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <a href="/#how-it-works" className="hover:text-white transition-colors">
+                <Link to="/#how-it-works" className="hover:text-white transition-colors">
                   How It Works
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -84,7 +85,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/pilot-request" className="hover:text-white transition-colors flex items-center gap-1 text-[#EAF7F1] font-medium">
+                <Link to="/pilot-request" className="hover:text-white transition-colors flex items-center gap-1 text-[#E8F5EC] font-medium">
                   <span>Request a Pilot</span>
                   <ExternalLink className="w-3 h-3" />
                 </Link>
@@ -133,14 +134,8 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar: Copyright & Final Legal Note */}
         <div className="mt-12 pt-8 border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p>© 2026 CivicAlert. All rights reserved. Built for Nigerian civic engagement.</p>
+          <p>© {new Date().getFullYear()} CivicAlert. All rights reserved. Built for Nigerian civic engagement.</p>
           <div className="flex items-center gap-6">
-            <Link to="/privacy" className="hover:text-white transition-colors">
-              Privacy
-            </Link>
-            <Link to="/terms" className="hover:text-white transition-colors">
-              Terms
-            </Link>
             <Link to="/contact" className="hover:text-white transition-colors">
               Contact
             </Link>

@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { reportService } from '../../services/reportService';
+import { api, apiErrorText, isNetworkError } from '../../services/apiClient';
+import { projectionToReport, publicMode } from '../../services/publicData';
+import { ModeNotice } from '../../components/common/ModeNotice';
 import { Report } from '../../types';
 import { StatusTimeline } from '../../components/timeline/StatusTimeline';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
@@ -27,6 +30,47 @@ export const TrackReportPage: React.FC = () => {
   const [isPrivateUnlocked, setIsPrivateUnlocked] = useState<boolean>(false);
 
   const [secretError, setSecretError] = useState<string | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  // Which source the shown report came from; demo fallback after an API
+  // outage is labelled, never presented as the live record.
+  const [resultSource, setResultSource] = useState<'live' | 'demo' | null>(null);
+  const [usedSecret, setUsedSecret] = useState('');
+  const isLive = publicMode() === 'live';
+  // Guards the ?ref= effect: updating the URL after our own search must
+  // not re-run a secret-less search that would re-lock the private view.
+  const lastSearchedRef = useRef('');
+
+  const performDemoSearch = async (refId: string, secret: string) => {
+    // Device-only demo: secret verified against the SHA-256 hash stored
+    // with the report in this browser. A wrong secret unlocks nothing.
+    const verified = secret.trim()
+      ? await reportService.verifyTrackingSecret(refId, secret)
+      : false;
+    if (verified) {
+      const own = await reportService.getOwnReport(refId, secret);
+      if (own) {
+        setReport(own);
+        setIsPrivateUnlocked(true);
+        setResultSource('demo');
+        setSearchParams({ ref: own.publicId });
+        return true;
+      }
+    }
+    setIsPrivateUnlocked(false);
+    if (secret.trim()) {
+      setSecretError(
+        'That tracking secret does not match this report, so the private reporter view stays locked.'
+      );
+    }
+    const found = reportService.getPublicReportById(refId);
+    if (found) {
+      setReport(found);
+      setResultSource('demo');
+      setSearchParams({ ref: found.publicId });
+      return true;
+    }
+    return false;
+  };
 
   const performSearch = async (refId: string, secret: string) => {
     if (!refId.trim()) {
@@ -38,54 +82,80 @@ export const TrackReportPage: React.FC = () => {
       return;
     }
 
+    lastSearchedRef.current = refId.trim().toUpperCase();
     setError(null);
     setSecretError(null);
     setHasSearched(true);
-
-    // The tracking secret is verified against the SHA-256 hash stored
-    // with the report on this device. A wrong secret never unlocks
-    // anything; there is no length- or prefix-based shortcut.
-    const verified = secret.trim()
-      ? await reportService.verifyTrackingSecret(refId, secret)
-      : false;
-
-    if (verified) {
-      const own = await reportService.getOwnReport(refId, secret);
-      if (own) {
-        setReport(own);
-        setIsPrivateUnlocked(true);
-        setSearchParams({ ref: own.publicId });
-        return;
+    setIsSearching(true);
+    setUsedSecret(secret.trim());
+    try {
+      if (isLive) {
+        try {
+          if (secret.trim()) {
+            // Server-side verification; wrong secret is a 403 and the
+            // private view stays locked (no demo fallback unlock).
+            const own = await api.trackReport(refId.trim(), secret.trim());
+            const mapped = projectionToReport(own);
+            setReport(mapped);
+            setIsPrivateUnlocked(true);
+            setResultSource('live');
+            setSearchParams({ ref: mapped.publicId });
+            return;
+          }
+          const found = await api.publicReport(refId.trim());
+          const mapped = projectionToReport(found);
+          setReport(mapped);
+          setIsPrivateUnlocked(false);
+          setResultSource('live');
+          setSearchParams({ ref: mapped.publicId });
+          return;
+        } catch (err) {
+          if (isNetworkError(err)) {
+            const foundDemo = await performDemoSearch(refId, secret);
+            setError(
+              foundDemo
+                ? 'The CivicAlert API could not be reached, so this is the device-only demonstration record, not the live report.'
+                : 'The CivicAlert API could not be reached, and no demonstration report on this device matches that reference. Nothing was verified.'
+            );
+            if (!foundDemo) setReport(null);
+            return;
+          }
+          setReport(null);
+          setIsPrivateUnlocked(false);
+          if (secret.trim()) {
+            setSecretError(
+              'That tracking secret does not match this report, so the private reporter view stays locked.'
+            );
+          }
+          setError(
+            secret.trim()
+              ? `No report could be unlocked for "${refId}". Check the reference and tracking secret. Unpublished reports are only visible with their secret or to their signed-in reporter.`
+              : `No published report found matching "${refId}". It may still be awaiting moderation, was not approved, or the reference is wrong. If it is your report, enter its tracking secret.`
+          );
+          return;
+        }
       }
-    }
-
-    setIsPrivateUnlocked(false);
-    if (secret.trim()) {
-      setSecretError(
-        'That tracking secret does not match this report, so the private reporter view stays locked.'
-      );
-    }
-
-    // Without a verified secret, only public (seeded demonstration)
-    // reports are visible, and only as a redacted public projection.
-    // Reports submitted in this demo are private to this device and
-    // require their tracking secret.
-    const found = reportService.getPublicReportById(refId);
-    if (found) {
-      setReport(found);
-      setSearchParams({ ref: found.publicId });
-    } else {
+      const foundDemo = await performDemoSearch(refId, secret);
+      if (!foundDemo) {
+        setReport(null);
+        setError(
+          `No public report found matching "${refId}". If this is a report you submitted in this demonstration, it is stored only on the device where you submitted it and needs its tracking secret. Otherwise check the reference or try one of the demonstration IDs.`
+        );
+      }
+    } catch (err) {
       setReport(null);
-      setError(
-        `No public report found matching "${refId}". If this is a report you submitted in this demonstration, it is stored only on the device where you submitted it and needs its tracking secret. Otherwise check the reference or try one of the demonstration IDs.`
-      );
+      setError(apiErrorText(err));
+    } finally {
+      setIsSearching(false);
     }
   };
 
   useEffect(() => {
-    if (initialRef) {
+    if (initialRef && initialRef.trim().toUpperCase() !== lastSearchedRef.current) {
       void performSearch(initialRef, '');
     }
+    // performSearch is intentionally not a dependency: it reads current
+    // form state and re-running it on identity change would loop.
   }, [initialRef]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -106,22 +176,24 @@ export const TrackReportPage: React.FC = () => {
         <div>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#102542] mb-3"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0F2747] mb-3"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Home</span>
           </Link>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#087F5B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0B7A3E]">
               Transparent Tracking Portal
             </span>
-            <DemoDataBadge />
+            {!isLive && <DemoDataBadge />}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#102542] tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0F2747] tracking-tight">
             Track an Environmental Report
           </h1>
           <p className="mt-2 text-sm sm:text-base text-[#475569]">
-            Enter a report reference to see its recorded status history. Seeded demonstration reports are public; a report you submitted in this demo is stored only on this device and also needs its tracking secret. Nothing here is transmitted to CivicAlert or any agency — do not use this demo for real emergencies (call 112 or 767).
+            {isLive
+              ? 'Enter a report reference to see its recorded status history. Published reports are public; your own unpublished report needs its tracking secret (verified by CivicAlert) or your signed-in account. Do not use CivicAlert for real emergencies (call 112 or 767).'
+              : 'Enter a report reference to see its recorded status history. Seeded demonstration reports are public; a report you submitted in this demo is stored only on this device and also needs its tracking secret. Nothing here is transmitted to CivicAlert or any agency — do not use this demo for real emergencies (call 112 or 767).'}
           </p>
         </div>
 
@@ -129,7 +201,7 @@ export const TrackReportPage: React.FC = () => {
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
-              <label htmlFor="ref-input" className="block text-xs font-bold text-[#102542] uppercase tracking-wider">
+              <label htmlFor="ref-input" className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
                 Public Report Reference ID <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -140,7 +212,7 @@ export const TrackReportPage: React.FC = () => {
                   placeholder="e.g. CA-2026-8194"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-[#102542] focus:ring-2 focus:ring-[#087F5B] focus:border-[#087F5B] min-h-[44px]"
+                  className="w-full pl-11 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-base font-mono font-bold text-[#0F2747] focus:ring-2 focus:ring-[#0B7A3E] focus:border-[#0B7A3E] min-h-[44px]"
                 />
               </div>
             </div>
@@ -148,11 +220,11 @@ export const TrackReportPage: React.FC = () => {
             {/* Optional Tracking Secret for Private Reporter View */}
             <div className="space-y-1 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
-                <label htmlFor="secret-input" className="block text-xs font-bold text-[#102542] uppercase tracking-wider">
+                <label htmlFor="secret-input" className="block text-xs font-bold text-[#0F2747] uppercase tracking-wider">
                   Tracking Secret Token <span className="text-slate-400 font-normal">(Optional — for Private Reporter View)</span>
                 </label>
-                <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-[#087F5B]" />
+                <span className="text-xs text-slate-400 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-[#0B7A3E]" />
                   <span>Never shared publicly</span>
                 </span>
               </div>
@@ -164,22 +236,25 @@ export const TrackReportPage: React.FC = () => {
                   placeholder="e.g. TRK-xxxx-xxxx-xxxx"
                   value={secretInput}
                   onChange={(e) => setSecretInput(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-[#102542] focus:ring-2 focus:ring-[#087F5B] focus:border-[#087F5B] min-h-[44px]"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-[#0F2747] focus:ring-2 focus:ring-[#0B7A3E] focus:border-[#0B7A3E] min-h-[44px]"
                 />
               </div>
-              <p className="text-[11px] text-slate-500 leading-normal">
-                If you submitted this report on this device, enter the tracking secret you were shown. It is checked against a hash stored with the report in this browser; a wrong secret unlocks nothing. No notifications exist in this demonstration.
+              <p className="text-xs text-slate-500 leading-normal">
+                {isLive
+                  ? 'Enter the tracking secret shown once when you submitted. CivicAlert checks it server-side against its stored hash; a wrong secret unlocks nothing. The secret itself is never stored by CivicAlert.'
+                  : 'If you submitted this report on this device, enter the tracking secret you were shown. It is checked against a hash stored with the report in this browser; a wrong secret unlocks nothing. No notifications exist in this demonstration.'}
               </p>
             </div>
 
             <div className="pt-2">
-              <Button type="submit" variant="primary" size="md" className="font-bold w-full sm:w-auto">
+              <Button type="submit" variant="primary" size="md" isLoading={isSearching} className="font-bold w-full sm:w-auto">
                 Look Up Report
               </Button>
             </div>
           </form>
 
-          {/* Sample IDs Helper */}
+          {/* Sample IDs Helper (demo only; never live records) */}
+          {!isLive && (
           <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-slate-500 font-medium">Try demonstration cases:</span>
             {['CA-2026-8194', 'CA-2026-4412', 'CA-2026-3091', 'CA-2026-7731'].map((sample) => (
@@ -187,12 +262,13 @@ export const TrackReportPage: React.FC = () => {
                 key={sample}
                 type="button"
                 onClick={() => handleSelectSample(sample)}
-                className="font-mono text-[#087F5B] hover:text-[#066347] bg-[#EAF7F1] hover:bg-[#daf0e5] px-2.5 py-1 rounded-md font-semibold transition-colors"
+                className="font-mono text-[#0B7A3E] hover:text-[#095F31] bg-[#E8F5EC] hover:bg-[#daf0e5] px-2.5 py-1 rounded-md font-semibold transition-colors"
               >
                 {sample}
               </button>
             ))}
           </div>
+          )}
         </div>
 
         {/* Error Notice */}
@@ -219,7 +295,7 @@ export const TrackReportPage: React.FC = () => {
             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
               <FileQuestion className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-[#102542]">No Report Currently Selected</h2>
+            <h2 className="text-lg font-bold text-[#0F2747]">No Report Currently Selected</h2>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Enter a reference code above or choose one of the sample demonstration cases to inspect its recorded timeline.
             </p>
@@ -230,26 +306,51 @@ export const TrackReportPage: React.FC = () => {
         {report && (
           <div className="space-y-6">
             {isPrivateUnlocked && (
-              <div className="bg-[#EAF7F1] border border-[#087F5B]/30 rounded-2xl p-4 text-xs text-[#087F5B] flex items-center gap-2">
+              <div className="bg-[#E8F5EC] border border-[#0B7A3E]/30 rounded-2xl p-4 text-xs text-[#0B7A3E] flex items-center gap-2">
                 <Lock className="w-4 h-4 shrink-0" />
                 <span>
-                  <strong>Tracking secret verified:</strong> This secret matches the report stored on this device, so you are viewing your full device-local record. It has not been transmitted to CivicAlert or any agency, and no notifications are enabled.
+                  {resultSource === 'live' ? (
+                    <>
+                      <strong>Tracking secret verified by CivicAlert:</strong> you are
+                      viewing your private reporter view, including its moderation
+                      visibility. The public board only ever shows the approved,
+                      grid-snapped projection.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Tracking secret verified:</strong> This secret matches the report stored on this device, so you are viewing your full device-local record. It has not been transmitted to CivicAlert or any agency, and no notifications are enabled.
+                    </>
+                  )}
                 </span>
               </div>
             )}
 
+            {resultSource === 'demo' && isLive && (
+              <ModeNotice variant="unreachable">
+                <strong>Demonstration fallback:</strong> the API was unreachable, so the
+                record below is device-only demo data, not a live CivicAlert report.
+              </ModeNotice>
+            )}
             <StatusTimeline
               report={report}
               onReportUpdated={(updated) => setReport(updated)}
               interactiveFollowUp={true}
+              mode={resultSource === 'live' ? 'live' : 'demo'}
+              onFollowUp={async () => {
+                const res = await api.followUp(report.publicId, {
+                  reason: 'Reporter follow-up requested via tracking portal.',
+                  ...(usedSecret ? { trackingSecret: usedSecret } : {}),
+                });
+                return res.message;
+              }}
             />
 
             {/* Privacy Note */}
             <div className="bg-slate-100 rounded-xl p-4 text-xs text-slate-500 flex items-start gap-2.5">
               <ShieldAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
               <p>
-                <strong>Public view privacy:</strong> Reporter contact details and precise coordinates are never included in the public view; only an approximate grid-snapped location is shown. To view this incident on the map alongside nearby community reports, visit the{' '}
-                <Link to="/reports" className="text-[#087F5B] font-semibold underline">
+                <strong>Public view privacy:</strong> Reporter contact details and precise coordinates are never included in the public view; only an approximate grid-snapped location ({isLive && resultSource === 'live' ? 'about 1.1 km, coarsenable or hideable by moderators' : 'demo grid'}) is shown. To view this incident on the map alongside nearby community reports, visit the{' '}
+                <Link to="/reports" className="text-[#0B7A3E] font-semibold underline">
                   Public Reports Map
                 </Link>
                 .

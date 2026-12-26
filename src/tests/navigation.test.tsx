@@ -36,19 +36,19 @@ describe('Navigation and Route Handling', () => {
     expect(screen.getByLabelText(/close main menu/i)).toBeInTheDocument();
   });
 
-  it('renders 404 NotFound page on invalid route', () => {
+  it('renders 404 NotFound page on invalid route', async () => {
     render(
       <MemoryRouter initialEntries={['/invalid-non-existent-route']}>
         <App />
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Page Not Found/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Page Not Found/i)).toBeInTheDocument();
     expect(screen.getByText(/Error 404/i)).toBeInTheDocument();
     expect(screen.getByText(/Back to Home/i)).toBeInTheDocument();
   });
 
-  it('renders internal pages for all primary routes and aliases', () => {
+  it('renders internal pages for all primary routes and aliases', async () => {
     const routeChecks: { route: string; expectedText: RegExp | string }[] = [
       { route: '/about', expectedText: /Cleaner Communities\. Safer Nigeria\./i },
       { route: '/know-the-law', expectedText: /Environmental Rights & Responsibilities/i },
@@ -61,14 +61,14 @@ describe('Navigation and Route Handling', () => {
       { route: '/request-pilot', expectedText: /Request an Operational Agency Pilot/i },
     ];
 
-    routeChecks.forEach(({ route, expectedText }) => {
+    for (const { route, expectedText } of routeChecks) {
       const { unmount } = render(
         <MemoryRouter initialEntries={[route]}>
           <App />
         </MemoryRouter>
       );
-      expect(screen.getAllByText(expectedText)[0]).toBeInTheDocument();
+      expect((await screen.findAllByText(expectedText))[0]).toBeInTheDocument();
       unmount();
-    });
+    }
   });
 });

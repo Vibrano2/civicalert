@@ -4,10 +4,10 @@ import { Report } from '../../types';
 
 // Fix Leaflet's default icon path issues in bundled environments
 const createCustomMarkerIcon = (status: string) => {
-  let pinColor = '#087F5B'; // green
+  let pinColor = '#0B7A3E'; // green
   if (status === 'under_review') pinColor = '#F6B800'; // yellow/amber
   if (status === 'in_progress') pinColor = '#2563EB'; // blue
-  if (status === 'resolved') pinColor = '#087F5B'; // green
+  if (status === 'resolved') pinColor = '#0B7A3E'; // green
   if (status === 'submitted') pinColor = '#64748B'; // slate
 
   return L.divIcon({
@@ -106,22 +106,27 @@ export const IncidentMap: React.FC<IncidentMapProps> = ({
       const icon = createCustomMarkerIcon(report.status);
       const marker = L.marker([lat, lng], { icon }).addTo(map);
 
+      // Report fields are user content in live mode: escape before HTML.
+      const esc = (value: string) =>
+        value.replace(/[&<>"']/g, (c) =>
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string
+        );
       const popupContent = `
         <div style="font-family: inherit; font-size: 13px; max-width: 220px; line-height: 1.4;">
-          <div style="font-weight: 700; color: #102542; margin-bottom: 2px;">
-            ${report.publicId}
+          <div style="font-weight: 700; color: #0F2747; margin-bottom: 2px;">
+            ${esc(report.publicId)}
           </div>
-          <div style="font-weight: 600; color: #087F5B; margin-bottom: 4px;">
-            ${report.categoryTitle}
+          <div style="font-weight: 600; color: #0B7A3E; margin-bottom: 4px;">
+            ${esc(report.categoryTitle)}
           </div>
           <div style="color: #475569; margin-bottom: 6px;">
-            ${report.publicLocation.generalArea}, ${report.publicLocation.state}
+            ${esc(report.publicLocation.generalArea)}, ${esc(report.publicLocation.state)}
           </div>
-          <div style="font-size: 11px; background: #EAF7F1; color: #087F5B; padding: 2px 6px; border-radius: 4px; display: inline-block; font-weight: 600; margin-bottom: 8px;">
+          <div style="font-size: 11px; background: #E8F5EC; color: #0B7A3E; padding: 2px 6px; border-radius: 4px; display: inline-block; font-weight: 600; margin-bottom: 8px;">
             Status: ${report.status.replace('_', ' ').toUpperCase()}
           </div>
           <div style="font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0; padding-top: 4px;">
-            Approximate 200m snapped location
+            Approximate grid-snapped location (precise pin never shown publicly)
           </div>
         </div>
       `;
@@ -157,6 +162,7 @@ export const IncidentMap: React.FC<IncidentMapProps> = ({
 
     const lat = selectedReport.publicLocation.lat;
     const lng = selectedReport.publicLocation.lng;
+    if (typeof lat !== 'number' || typeof lng !== 'number') return;
     map.setView([lat, lng], 14, { animate: true });
 
     const marker = markersRef.current[selectedReport.id];
@@ -168,8 +174,8 @@ export const IncidentMap: React.FC<IncidentMapProps> = ({
   return (
     <div className="relative">
       <div ref={mapContainerRef} className={className} />
-      <div className="absolute bottom-2 left-2 z-[400] bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded text-[11px] text-[#475569] border border-slate-200 shadow-xs pointer-events-none">
-        Coarse public display (~200m grid) • Respects OpenStreetMap attribution
+      <div className="absolute bottom-2 left-2 z-[400] bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded text-xs text-[#475569] border border-slate-200 shadow-xs pointer-events-none">
+        Coarse public display (grid-snapped pins) • Respects OpenStreetMap attribution
       </div>
     </div>
   );

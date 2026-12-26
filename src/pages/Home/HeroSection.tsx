@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 import { PhoneMockup } from '../../components/common/PhoneMockup';
 import { ArrowRight, ChevronDown, ShieldCheck, MapPin } from 'lucide-react';
+import { publicMode } from '../../services/publicData';
 
 export const HeroSection: React.FC = () => {
+  const isLive = publicMode() === 'live';
   const scrollToHowItWorks = (e: React.MouseEvent) => {
     e.preventDefault();
     const element = document.getElementById('how-it-works');
@@ -32,21 +34,23 @@ export const HeroSection: React.FC = () => {
           {/* Left Column: Hero Copy */}
           <div className="lg:col-span-7 space-y-6 text-left">
             {/* Mission Tag / Eyebrow */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EAF7F1] border border-[#087F5B]/30 text-xs font-semibold text-[#087F5B]">
-              <ShieldCheck className="w-4 h-4 text-[#087F5B]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E8F5EC] border border-[#0B7A3E]/30 text-xs font-semibold text-[#0B7A3E]">
+              <ShieldCheck className="w-4 h-4 text-[#0B7A3E]" />
               <span>Independent Nigerian Civic-Tech Platform</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#102542] leading-[1.1]">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0F2747] leading-[1.1]">
               See it. <br />
-              <span className="text-[#087F5B]">Report it.</span> <br />
+              <span className="text-[#0B7A3E]">Report it.</span> <br />
               Track the action.
             </h1>
 
             {/* Supporting Text */}
             <p className="text-lg sm:text-xl text-[#475569] leading-relaxed max-w-2xl font-normal">
-              Spot an environmental problem in your community? CivicAlert helps you document the issue, identify its location, submit a report, and follow updates as action is taken.
+              {isLive
+                ? 'Spot an environmental problem in your community? Document it, pin the location, and submit it to CivicAlert for moderation review, then track its recorded status. Publication is never automatic and no agency is guaranteed to act.'
+                : 'Spot an environmental problem in your community? This demonstration shows how CivicAlert reporting and tracking work. Reports entered here stay on your device and are not sent anywhere.'}
             </p>
 
             {/* Action Buttons */}
@@ -66,7 +70,7 @@ export const HeroSection: React.FC = () => {
                 variant="outline"
                 size="lg"
                 onClick={scrollToHowItWorks}
-                className="w-full sm:w-auto font-semibold border-slate-300 hover:border-[#102542]"
+                className="w-full sm:w-auto font-semibold border-slate-300 hover:border-[#0F2747]"
                 rightIcon={<ChevronDown className="w-4 h-4" />}
               >
                 See how it works
@@ -76,11 +80,11 @@ export const HeroSection: React.FC = () => {
             {/* Value Highlights */}
             <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-200/80 text-xs text-[#475569]">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#087F5B] shrink-0" />
-                <span>GPS & postcode pin</span>
+                <MapPin className="w-4 h-4 text-[#0B7A3E] shrink-0" />
+                <span>GPS pin & manual postcode (unverified)</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#087F5B] shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-[#0B7A3E] shrink-0" />
                 <span>Public status timeline</span>
               </div>
               <div className="flex items-center gap-2">

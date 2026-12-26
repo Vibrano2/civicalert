@@ -1,0 +1,1 @@
+{"build":{"preview":{"android":{"buildType":"apk"},"distribution":"internal","env":{"EXPO_PUBLIC_API_BASE_URL":""}},"production":{"android":{"buildType":"app-bundle"},"env":{"EXPO_PUBLIC_API_BASE_URL":""}}},"cli":{"version":">= 12.0.0"},"submit":{"production":{}}}

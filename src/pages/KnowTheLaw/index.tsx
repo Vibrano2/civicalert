@@ -29,11 +29,11 @@ export const KnowTheLawPage: React.FC = () => {
         {/* Page Header */}
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-2 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#087F5B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0B7A3E]">
               Civic Education & Compliance
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#102542] tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F2747] tracking-tight">
             Know The Law: Environmental Rights & Responsibilities
           </h1>
           <p className="mt-4 text-base sm:text-lg text-[#475569] leading-relaxed">
@@ -53,12 +53,12 @@ export const KnowTheLawPage: React.FC = () => {
         {/* Reporting vs Emergency Guidance Card */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-[#087F5B] font-bold text-base">
+            <div className="flex items-center gap-2 text-[#0B7A3E] font-bold text-base">
               <CheckCircle2 className="w-5 h-5" />
               <span>When to Use CivicAlert</span>
             </div>
             <p className="text-xs text-[#475569] leading-relaxed">
-              Use CivicAlert for <strong>non-emergency chronic environmental documentation</strong>: accumulated refuse heaps, uncleaned roadside gutters, recurrent seasonal puddling, industrial effluent leaks, or unattended sewage overflows where photographic and geographic evidence assists community tracking.
+              Use CivicAlert for <strong>non-emergency chronic environmental documentation</strong>: accumulated refuse heaps, uncleaned roadside gutters, recurrent seasonal puddling, industrial effluent leaks, or unattended sewage overflows where photographic and geographic evidence assists community tracking. Submitting a report to CivicAlert is not a statutory complaint to any agency and does not start any official enforcement process.
             </p>
           </div>
 
@@ -77,7 +77,7 @@ export const KnowTheLawPage: React.FC = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-extrabold text-[#102542]">
+              <h2 className="text-2xl font-extrabold text-[#0F2747]">
                 Key Environmental Statutes & Regulations
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -94,7 +94,7 @@ export const KnowTheLawPage: React.FC = () => {
                 aria-label="Filter by Jurisdiction"
                 value={selectedJurisdiction}
                 onChange={(e) => setSelectedJurisdiction(e.target.value)}
-                className="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-[#102542] font-semibold focus:ring-2 focus:ring-[#087F5B] min-h-[44px]"
+                className="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-[#0F2747] font-semibold focus:ring-2 focus:ring-[#0B7A3E] min-h-[44px]"
               >
                 <option value="all">All Jurisdictions</option>
                 <option value="Federal Republic of Nigeria">Federal Laws</option>
@@ -112,7 +112,7 @@ export const KnowTheLawPage: React.FC = () => {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold bg-[#EAF7F1] text-[#087F5B] px-2.5 py-1 rounded-md">
+                    <span className="text-xs font-bold bg-[#E8F5EC] text-[#0B7A3E] px-2.5 py-1 rounded-md">
                       {item.jurisdiction}
                     </span>
                     <span className="text-xs font-mono font-medium text-slate-500">
@@ -123,19 +123,19 @@ export const KnowTheLawPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-xl font-bold text-[#102542]">{item.title}</h3>
+                  <h3 className="text-xl font-bold text-[#0F2747]">{item.title}</h3>
                   <p className="text-sm text-[#475569] mt-2 leading-relaxed">{item.summary}</p>
                 </div>
 
                 {/* Citizen Rights & Duties */}
                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-2">
-                  <span className="text-xs font-bold text-[#102542] uppercase tracking-wider block">
+                  <span className="text-xs font-bold text-[#0F2747] uppercase tracking-wider block">
                     Citizen Responsibilities & Statutory Provisions:
                   </span>
                   <ul className="space-y-1.5 text-xs text-slate-600">
                     {item.citizenRightsAndDuties.map((duty, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#087F5B] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#0B7A3E] shrink-0 mt-0.5" />
                         <span>{duty}</span>
                       </li>
                     ))}
@@ -151,7 +151,7 @@ export const KnowTheLawPage: React.FC = () => {
                     href={item.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#087F5B] font-semibold hover:underline"
+                    className="inline-flex items-center gap-1 text-[#0B7A3E] font-semibold hover:underline"
                   >
                     <span>Visit Official Portal</span>
                     <ExternalLink className="w-3 h-3" />

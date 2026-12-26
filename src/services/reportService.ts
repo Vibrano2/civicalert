@@ -11,9 +11,10 @@ export const FOLLOW_UP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const TOKEN_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 /**
- * DEMO-ONLY storage layer.
+ * DEMO-ONLY storage layer (used when VITE_API_BASE_URL is unset, or as an
+ * explicitly labelled fallback when the API is unreachable).
  *
- * There is no backend. Reports are stored only in this browser's
+ * Reports here are stored only in this browser's
  * localStorage and are never transmitted to CivicAlert or any agency.
  * User-submitted reports therefore start (and stay) `pending_review`:
  * they are excluded from the public board and from public URLs, and can
@@ -77,6 +78,20 @@ export async function hashTrackingSecret(secret: string): Promise<string> {
     .join('');
 }
 
+/**
+ * Pre-fix builds stored illegal-waste/sewage. Map those legacy slugs to
+ * the canonical backend slugs on load so old device-only reports keep
+ * filtering/displaying correctly; new submissions never emit them.
+ */
+const LEGACY_CATEGORY_SLUGS: Record<string, ReportCategorySlug> = {
+  'illegal-waste': 'illegal-dumping',
+  sewage: 'sewage-overflow',
+};
+
+export function normalizeCategorySlug(slug: string): ReportCategorySlug {
+  return LEGACY_CATEGORY_SLUGS[slug] ?? (slug as ReportCategorySlug);
+}
+
 function cloneDemoReports(): Report[] {
   return JSON.parse(JSON.stringify(INITIAL_DEMO_REPORTS)) as Report[];
 }
@@ -121,6 +136,7 @@ function loadReportsFromStorage(): Report[] {
       }
       return {
         ...report,
+        categorySlug: normalizeCategorySlug(report.categorySlug),
         visibility: 'pending_review' as const,
         media: (report.media ?? []).map((m) => ({
           ...m,
@@ -439,11 +455,4 @@ export const reportService = {
   // changes require an authenticated moderator/agency backend, which
   // does not exist yet; no public page may mutate report status.
 
-  resetToDemo(): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cloneDemoReports()));
-    } catch (e) {
-      console.error(e);
-    }
-  },
 };

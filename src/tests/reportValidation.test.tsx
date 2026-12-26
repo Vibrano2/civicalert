@@ -7,7 +7,7 @@ import { REPORT_CATEGORIES } from '../data/categories';
 import { PhoneMockup } from '../components/common/PhoneMockup';
 
 describe('Report Form and Validation Requirements', () => {
-  it('renders all five Phase 1 categories on Step 1', () => {
+  it('renders all six Phase 1 categories on Step 1', () => {
     render(
       <BrowserRouter>
         <ReportIssuePage />
@@ -23,7 +23,7 @@ describe('Report Form and Validation Requirements', () => {
 
   it('preselects category based on URL query parameter', () => {
     render(
-      <MemoryRouter initialEntries={['/report?category=illegal-waste']}>
+      <MemoryRouter initialEntries={['/report?category=illegal-dumping']}>
         <ReportIssuePage />
       </MemoryRouter>
     );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { reportService } from '../../services/reportService';
 import { REPORT_CATEGORIES } from '../../data/categories';
@@ -7,6 +7,9 @@ import { IncidentMap } from '../../components/maps/IncidentMap';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
 import { Button } from '../../components/common/Button';
+import { ModeNotice } from '../../components/common/ModeNotice';
+import { api, apiErrorText } from '../../services/apiClient';
+import { projectionToReport, publicMode } from '../../services/publicData';
 import {
   Filter,
   Search,
@@ -19,7 +22,44 @@ import {
 } from 'lucide-react';
 
 export const PublicReportsPage: React.FC = () => {
-  const [reports] = useState<Report[]>(reportService.getPublicReports());
+  const isLive = publicMode() === 'live';
+  // Live: approved API reports only (demo segregated server-side).
+  // Demo/unreachable: device-only seeded demonstration reports, labelled.
+  const [reports, setReports] = useState<Report[]>(() =>
+    isLive ? [] : reportService.getPublicReports()
+  );
+  const [source, setSource] = useState<'live' | 'demo' | 'unreachable'>(
+    isLive ? 'live' : 'demo'
+  );
+  const [loading, setLoading] = useState(isLive);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isLive) return;
+    let cancelled = false;
+    setLoading(true);
+    api
+      .publicReports({ pageSize: 50 })
+      .then((page) => {
+        if (cancelled) return;
+        setReports(page.results.map(projectionToReport));
+        setTotal(page.total);
+        setSource('live');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(apiErrorText(err));
+        setReports(reportService.getPublicReports());
+        setSource('unreachable');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLive]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedState, setSelectedState] = useState<string>('all');
@@ -52,16 +92,18 @@ export const PublicReportsPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#087F5B]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0B7A3E]">
                 Public Civic Incident Directory
               </span>
-              <DemoDataBadge />
+              {source !== 'live' && <DemoDataBadge />}
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#102542] tracking-tight">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0F2747] tracking-tight">
               Community Environmental Reports
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[#475569] max-w-2xl">
-              Explore documented environmental hazards across Nigerian communities. Public coordinates are snapped to an approximate 200-metre grid to protect reporter privacy.
+              {source === 'live'
+                ? 'Moderator-approved reports only. Public pins are snapped to an approximate 1.1 km grid (moderators can coarsen or hide them); precise locations and reporter contact are never published. Demonstration reports are excluded.'
+                : 'Explore documented environmental hazards across Nigerian communities. Public coordinates are snapped to an approximate 200-metre grid to protect reporter privacy.'}
             </p>
           </div>
 
@@ -71,6 +113,29 @@ export const PublicReportsPage: React.FC = () => {
             </Button>
           </Link>
         </div>
+
+        {source === 'unreachable' && (
+          <div className="mb-6">
+            <ModeNotice variant="unreachable">
+              <strong>Live reports unavailable:</strong> {loadError} The reports below are
+              seeded demonstration data stored on this device, not live CivicAlert reports.
+            </ModeNotice>
+          </div>
+        )}
+        {source === 'demo' && (
+          <div className="mb-6">
+            <ModeNotice variant="demo">
+              <strong>Demonstration board:</strong> the CivicAlert API is not configured
+              for this site, so only seeded demonstration reports are shown. Reports
+              submitted here stay on the reporter&apos;s device and are never published.
+            </ModeNotice>
+          </div>
+        )}
+        {loading && (
+          <p role="status" className="mb-6 text-sm text-[#475569]">
+            Loading approved reports from CivicAlert…
+          </p>
+        )}
 
         {/* Map and Filters Layout */}
         <div className="space-y-6">
@@ -95,7 +160,7 @@ export const PublicReportsPage: React.FC = () => {
                   placeholder="Search by ID, keyword, or area..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-[#102542] focus:ring-2 focus:ring-[#087F5B] focus:border-[#087F5B] min-h-[44px]"
+                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-[#0F2747] focus:ring-2 focus:ring-[#0B7A3E] focus:border-[#0B7A3E] min-h-[44px]"
                 />
               </div>
 
@@ -106,7 +171,7 @@ export const PublicReportsPage: React.FC = () => {
                   aria-label="Filter by Category"
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 text-xs sm:text-sm text-[#102542] rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#087F5B] min-h-[44px]"
+                  className="bg-slate-50 border border-slate-300 text-xs sm:text-sm text-[#0F2747] rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#0B7A3E] min-h-[44px]"
                 >
                   <option value="all">All Categories</option>
                   {REPORT_CATEGORIES.map((c) => (
@@ -121,7 +186,7 @@ export const PublicReportsPage: React.FC = () => {
                   aria-label="Filter by Status"
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 text-xs sm:text-sm text-[#102542] rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#087F5B] min-h-[44px]"
+                  className="bg-slate-50 border border-slate-300 text-xs sm:text-sm text-[#0F2747] rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#0B7A3E] min-h-[44px]"
                 >
                   <option value="all">All Statuses</option>
                   <option value="submitted">Submitted</option>
@@ -135,7 +200,7 @@ export const PublicReportsPage: React.FC = () => {
                   aria-label="Filter by State"
                   value={selectedState}
                   onChange={(e) => setSelectedState(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 text-xs sm:text-sm text-[#102542] rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#087F5B] min-h-[44px]"
+                  className="bg-slate-50 border border-slate-300 text-xs sm:text-sm text-[#0F2747] rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#0B7A3E] min-h-[44px]"
                 >
                   <option value="all">All States</option>
                   {availableStates.map((st) => (
@@ -148,7 +213,11 @@ export const PublicReportsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-              <span>Showing {filteredReports.length} publicly approved demonstration incidents</span>
+              <span>
+                {source === 'live'
+                  ? `Showing ${filteredReports.length} of ${total ?? reports.length} moderator-approved published reports`
+                  : `Showing ${filteredReports.length} publicly approved demonstration incidents`}
+              </span>
               {(selectedCategory !== 'all' || selectedStatus !== 'all' || selectedState !== 'all' || searchQuery) && (
                 <button
                   type="button"
@@ -158,7 +227,7 @@ export const PublicReportsPage: React.FC = () => {
                     setSelectedState('all');
                     setSearchQuery('');
                   }}
-                  className="text-[#087F5B] font-semibold hover:underline"
+                  className="text-[#0B7A3E] font-semibold hover:underline"
                 >
                   Clear all filters
                 </button>
@@ -181,7 +250,7 @@ export const PublicReportsPage: React.FC = () => {
                   key={report.id}
                   onClick={() => setActiveReport(report)}
                   className={`bg-white rounded-2xl border overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer ${
-                    isSelected ? 'ring-2 ring-[#087F5B] border-[#087F5B]' : 'border-slate-200'
+                    isSelected ? 'ring-2 ring-[#0B7A3E] border-[#0B7A3E]' : 'border-slate-200'
                   }`}
                 >
                   {/* Media Thumbnail */}
@@ -201,23 +270,25 @@ export const PublicReportsPage: React.FC = () => {
                     <div className="absolute top-3 left-3">
                       <StatusBadge status={report.status} size="sm" />
                     </div>
-                    <div className="absolute top-3 right-3">
-                      <DemoDataBadge />
-                    </div>
+                    {(source !== 'live' || report.isDemo) && (
+                      <div className="absolute top-3 right-3">
+                        <DemoDataBadge />
+                      </div>
+                    )}
                   </div>
 
                   {/* Body */}
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
                       <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
-                        <span className="font-mono font-bold text-[#102542]">{report.publicId}</span>
+                        <span className="font-mono font-bold text-[#0F2747]">{report.publicId}</span>
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           <span>{dateStr}</span>
                         </div>
                       </div>
 
-                      <h3 className="font-bold text-base text-[#102542] line-clamp-1">
+                      <h3 className="font-bold text-base text-[#0F2747] line-clamp-1">
                         {report.title}
                       </h3>
 
@@ -228,19 +299,19 @@ export const PublicReportsPage: React.FC = () => {
 
                     <div className="pt-3 border-t border-slate-100 space-y-2">
                       <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <MapPin className="w-3.5 h-3.5 text-[#087F5B] shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#0B7A3E] shrink-0" />
                         <span className="truncate">
                           {report.publicLocation.generalArea}, {report.publicLocation.state}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between pt-1">
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                           {report.events.length} update{report.events.length === 1 ? '' : 's'} recorded
                         </span>
                         <Link
                           to={`/reports/${report.publicId}`}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#087F5B] hover:text-[#066347]"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0B7A3E] hover:text-[#095F31]"
                         >
                           <span>Full Timeline</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -253,11 +324,17 @@ export const PublicReportsPage: React.FC = () => {
             })}
           </div>
 
-          {filteredReports.length === 0 && (
+          {filteredReports.length === 0 && !loading && (
             <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
-              <p className="text-base font-bold text-[#102542]">No reports match your filters</p>
+              <p className="text-base font-bold text-[#0F2747]">
+                {source === 'live' && reports.length === 0
+                  ? 'No approved reports published yet'
+                  : 'No reports match your filters'}
+              </p>
               <p className="text-xs text-slate-500 mt-1">
-                Try resetting category, state, or search keywords.
+                {source === 'live' && reports.length === 0
+                  ? 'Reports appear here only after moderator approval. Submitted reports awaiting review are not public.'
+                  : 'Try resetting category, state, or search keywords.'}
               </p>
             </div>
           )}

@@ -4,6 +4,7 @@ import { Button } from '../../components/common/Button';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { INITIAL_DEMO_REPORTS } from '../../data/demoReports';
+import { REPORT_CATEGORIES } from '../../data/categories';
 import { Report } from '../../types';
 import {
   Shield,
@@ -28,12 +29,12 @@ export const ForAuthoritiesSection: React.FC = () => {
   });
 
   return (
-    <section id="for-authorities" className="py-16 lg:py-24 bg-[#102542] text-white overflow-hidden">
+    <section id="for-authorities" className="py-16 lg:py-24 bg-[#0F2747] text-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#087F5B] text-white text-xs font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B7A3E] text-white text-xs font-bold uppercase tracking-wider mb-3">
               <span>Agency Workflow Capabilities</span>
               <span className="text-emerald-200">•</span>
               <span>Pilot Preview</span>
@@ -42,7 +43,7 @@ export const ForAuthoritiesSection: React.FC = () => {
               Actionable Intelligence For Sanitation & Environmental Bodies
             </h2>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              A future CivicAlert pilot would give authorised municipal officers, state waste boards, and environmental task forces mapped reports, status audit trails, and jurisdiction-filtered incident queues. This preview is illustrative only — no authority has access or receives reports.
+              In a verified pilot, authorised officers get jurisdiction-scoped queues of reports assigned to them, with status audit trails and evidence-backed transitions. Access is granted only after manual verification. This preview below is illustrative demonstration data only — no authority is claimed as a partner and nothing here is a live queue.
             </p>
           </div>
 
@@ -51,7 +52,7 @@ export const ForAuthoritiesSection: React.FC = () => {
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full sm:w-auto font-bold shadow-md bg-[#087F5B] hover:bg-[#066347]"
+                className="w-full sm:w-auto font-bold shadow-md bg-[#0B7A3E] hover:bg-[#095F31]"
                 rightIcon={<ArrowRight className="w-5 h-5" />}
               >
                 Request a Pilot
@@ -73,7 +74,7 @@ export const ForAuthoritiesSection: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12 text-sm">
           <div className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/80">
             <div className="font-bold text-white mb-1 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#087F5B]" />
+              <MapPin className="w-4 h-4 text-[#0B7A3E]" />
               <span>Location Triage</span>
             </div>
             <p className="text-xs text-slate-300 leading-normal">
@@ -83,7 +84,7 @@ export const ForAuthoritiesSection: React.FC = () => {
 
           <div className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/80">
             <div className="font-bold text-white mb-1 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#087F5B]" />
+              <Shield className="w-4 h-4 text-[#0B7A3E]" />
               <span>Evidence Verification</span>
             </div>
             <p className="text-xs text-slate-300 leading-normal">
@@ -93,7 +94,7 @@ export const ForAuthoritiesSection: React.FC = () => {
 
           <div className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/80">
             <div className="font-bold text-white mb-1 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#087F5B]" />
+              <CheckCircle2 className="w-4 h-4 text-[#0B7A3E]" />
               <span>Action Audit Logging</span>
             </div>
             <p className="text-xs text-slate-300 leading-normal">
@@ -143,14 +144,12 @@ export const ForAuthoritiesSection: React.FC = () => {
                 aria-label="Filter by Category"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#087F5B]"
+                className="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#0B7A3E]"
               >
                 <option value="all">All Categories</option>
-                <option value="blocked-drainage">Blocked Drainage</option>
-                <option value="illegal-waste">Illegal Waste</option>
-                <option value="flooding">Flooding</option>
-                <option value="sewage">Sewage Overflow</option>
-                <option value="water-pollution">Water Pollution</option>
+                {REPORT_CATEGORIES.map((c) => (
+                  <option key={c.slug} value={c.slug}>{c.title}</option>
+                ))}
               </select>
 
               {/* Status Filter */}
@@ -158,7 +157,7 @@ export const ForAuthoritiesSection: React.FC = () => {
                 aria-label="Filter by Status"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#087F5B]"
+                className="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#0B7A3E]"
               >
                 <option value="all">All Statuses</option>
                 <option value="submitted">Submitted</option>
@@ -176,7 +175,7 @@ export const ForAuthoritiesSection: React.FC = () => {
           {/* Table & Detail Split View */}
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
             {/* Left Column: Report Table */}
-            <div className="lg:col-span-7 overflow-x-auto">
+            <div className="lg:col-span-7 overflow-x-auto max-w-full">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-950/70 text-slate-400 font-bold uppercase tracking-wider border-b border-slate-800">
                   <tr>
@@ -195,7 +194,7 @@ export const ForAuthoritiesSection: React.FC = () => {
                         key={report.id}
                         onClick={() => setActiveReport(report)}
                         className={`cursor-pointer transition-colors ${
-                          isSelected ? 'bg-[#087F5B]/20 text-white' : 'hover:bg-slate-800/40'
+                          isSelected ? 'bg-[#0B7A3E]/20 text-white' : 'hover:bg-slate-800/40'
                         }`}
                       >
                         <td className="px-4 py-3.5 font-mono font-bold text-emerald-400">
@@ -222,7 +221,7 @@ export const ForAuthoritiesSection: React.FC = () => {
             <div className="lg:col-span-5 p-6 bg-slate-950/40 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                  <span className="text-xs uppercase tracking-wider text-slate-400">
                     Active Incident Inspector
                   </span>
                   <h4 className="text-base font-bold text-white flex items-center gap-2">
@@ -243,7 +242,7 @@ export const ForAuthoritiesSection: React.FC = () => {
                     alt={activeReport.media[0].alt}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded text-[10px] text-white">
+                  <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded text-xs text-white">
                     Illustrative Photographic Evidence (Demo)
                   </div>
                 </div>
@@ -258,7 +257,7 @@ export const ForAuthoritiesSection: React.FC = () => {
               </div>
 
               {/* Geographic Coordinates & Notes */}
-              <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-900 p-3 rounded-lg border border-slate-800">
+              <div className="grid grid-cols-2 gap-2 text-xs bg-slate-900 p-3 rounded-lg border border-slate-800">
                 <div>
                   <span className="text-slate-500 block">General Area:</span>
                   <span className="text-slate-300 font-medium">
@@ -285,13 +284,13 @@ export const ForAuthoritiesSection: React.FC = () => {
                   <Button
                     variant="primary"
                     size="sm"
-                    className="w-full justify-center bg-[#087F5B] hover:bg-[#066347] font-semibold"
+                    className="w-full justify-center bg-[#0B7A3E] hover:bg-[#095F31] font-semibold"
                     leftIcon={<ExternalLink className="w-3.5 h-3.5" />}
                   >
                     Request Pilot Access to Manage Reports
                   </Button>
                 </Link>
-                <p className="text-[10px] text-center text-slate-500 mt-2">
+                <p className="text-xs text-center text-slate-500 mt-2">
                   Live privileged controls require official institutional authorization, MFA, and vetted data agreement.
                 </p>
               </div>

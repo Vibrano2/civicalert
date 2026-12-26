@@ -23,7 +23,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           bg: 'bg-slate-100 text-slate-700 border-slate-300',
           dot: 'bg-slate-500',
           icon: Clock,
-          tooltip: 'Demonstration status: recorded on this device only. There is no CivicAlert database or moderation yet.',
+          tooltip: 'Received and awaiting moderation review. Not published yet.',
         };
       case 'under_review':
         return {
@@ -31,7 +31,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           bg: 'bg-amber-50 text-amber-800 border-amber-300',
           dot: 'bg-amber-500',
           icon: Eye,
-          tooltip: 'Demonstration status only: no moderator has reviewed or verified this report.',
+          tooltip: 'Being reviewed by a moderator or assigned officer.',
         };
       case 'in_progress':
         return {
@@ -39,15 +39,15 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           bg: 'bg-blue-50 text-blue-800 border-blue-300',
           dot: 'bg-blue-500',
           icon: Wrench,
-          tooltip: 'Demonstrated activity or inspection recorded on this incident.',
+          tooltip: 'Documented activity has been recorded on this incident.',
         };
       case 'resolved':
         return {
           label: 'Resolved',
-          bg: 'bg-[#EAF7F1] text-[#087F5B] border-[#087F5B]/30',
-          dot: 'bg-[#087F5B]',
+          bg: 'bg-[#E8F5EC] text-[#0B7A3E] border-[#0B7A3E]/30',
+          dot: 'bg-[#0B7A3E]',
           icon: CheckCircle2,
-          tooltip: 'Demonstration status only: illustrative outcome, not a confirmed clearance.',
+          tooltip: 'Recorded as resolved with an outcome note or evidence.',
         };
       case 'rejected':
         return {
@@ -64,6 +64,14 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           dot: 'bg-purple-500',
           icon: AlertTriangle,
           tooltip: 'Merged with an existing incident recorded at this location.',
+        };
+      case 'reopened':
+        return {
+          label: 'Reopened',
+          bg: 'bg-orange-50 text-orange-800 border-orange-300',
+          dot: 'bg-orange-500',
+          icon: AlertTriangle,
+          tooltip: 'Reopened after closure for further review.',
         };
       case 'closed_unverified':
       default:

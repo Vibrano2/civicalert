@@ -1,4 +1,5 @@
 import React from 'react';
+import { publicMode } from '../../services/publicData';
 import { Link } from 'react-router-dom';
 import { REPORT_CATEGORIES, PHASE_2_CATEGORIES } from '../../data/categories';
 import { Button } from '../../components/common/Button';
@@ -18,10 +19,10 @@ export const CategoriesSection: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF7F1] text-[#087F5B] text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F5EC] text-[#0B7A3E] text-xs font-bold uppercase tracking-wider mb-3">
             Phase 1 Focus
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#102542] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0F2747] tracking-tight">
             What You Can Report
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[#475569]">
@@ -29,7 +30,7 @@ export const CategoriesSection: React.FC = () => {
           </p>
         </div>
 
-        {/* Five Phase 1 Categories Grid */}
+        {/* Phase 1 categories: five named hazards + other (PRD section 4) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {REPORT_CATEGORIES.map((category) => {
             const Icon = iconMap[category.iconName] || AlertTriangle;
@@ -41,13 +42,17 @@ export const CategoriesSection: React.FC = () => {
               >
                 {/* Photo Thumbnail */}
                 <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
-                  <img
-                    src={category.image}
-                    alt={category.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                  <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-xs p-2 rounded-xl shadow-xs text-[#087F5B]">
+                  {category.image ? (
+                    <img
+                      src={category.image}
+                      alt={category.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-[#E8F5EC]" aria-hidden="true" />
+                  )}
+                  <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-xs p-2 rounded-xl shadow-xs text-[#0B7A3E]">
                     <Icon className="w-5 h-5" />
                   </div>
                 </div>
@@ -55,7 +60,7 @@ export const CategoriesSection: React.FC = () => {
                 {/* Card Body */}
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                   <div>
-                    <h3 className="text-xl font-bold text-[#102542] group-hover:text-[#087F5B] transition-colors">
+                    <h3 className="text-xl font-bold text-[#0F2747] group-hover:text-[#0B7A3E] transition-colors">
                       {category.title}
                     </h3>
                     <p className="mt-2 text-sm text-[#475569] leading-relaxed">
@@ -67,7 +72,7 @@ export const CategoriesSection: React.FC = () => {
                   <div className="pt-2">
                     <Link
                       to={`/report?category=${category.slug}`}
-                      className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-lg bg-[#EAF7F1] text-[#087F5B] hover:bg-[#087F5B] hover:text-white font-semibold text-sm transition-colors group-hover:shadow-xs min-h-[44px]"
+                      className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-lg bg-[#E8F5EC] text-[#0B7A3E] hover:bg-[#0B7A3E] hover:text-white font-semibold text-sm transition-colors group-hover:shadow-xs min-h-[44px]"
                     >
                       <span>Report {category.title}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -79,14 +84,14 @@ export const CategoriesSection: React.FC = () => {
           })}
 
           {/* Quick Informational Box for General Environmental Inquiries */}
-          <div className="bg-[#102542] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between border border-slate-800">
+          <div className="bg-[#0F2747] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between border border-slate-800">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#087F5B] text-white text-xs font-bold uppercase tracking-wider mb-4">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0B7A3E] text-white text-xs font-bold uppercase tracking-wider mb-4">
                 Community Guidance
               </div>
               <h3 className="text-xl font-bold">Unsure which category applies?</h3>
               <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-                If your environmental hazard overlaps multiple issues, submit it under the most prominent concern. In this demonstration there is no moderation team and submissions stay on your device; moderation is planned for the production system.
+                If your environmental hazard overlaps multiple issues, submit it under the most prominent concern. {publicMode() === 'live' ? 'A moderator reviews every report before publication and can reclassify or merge duplicates.' : 'In this demonstration submissions stay on your device and are not moderated or published.'}
               </p>
             </div>
             <div className="pt-6">
@@ -107,7 +112,7 @@ export const CategoriesSection: React.FC = () => {
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
                 <span>Phase 2 Expansion Roadmap</span>
               </div>
-              <h4 className="text-lg font-bold text-[#102542] mt-1">
+              <h4 className="text-lg font-bold text-[#0F2747] mt-1">
                 Coming Soon: Non-Environmental Infrastructure Categories
               </h4>
             </div>
@@ -124,7 +129,7 @@ export const CategoriesSection: React.FC = () => {
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-bold text-slate-400">Phase 2</span>
-                  <span className="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-semibold">
+                  <span className="text-xs bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-semibold">
                     Planned
                   </span>
                 </div>

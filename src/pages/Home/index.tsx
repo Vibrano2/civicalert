@@ -3,6 +3,7 @@ import { HeroSection } from './HeroSection';
 import { CategoriesSection } from './CategoriesSection';
 import { HowItWorksSection } from './HowItWorksSection';
 import { AccountabilitySection } from './AccountabilitySection';
+import { PublicStatsSection } from './PublicStatsSection';
 import { AuthoritiesSection } from './AuthoritiesSection';
 import { ForAuthoritiesSection } from './ForAuthoritiesSection';
 import { KnowTheLawTeaser } from './KnowTheLawTeaser';
@@ -15,6 +16,7 @@ export const HomePage: React.FC = () => {
       <CategoriesSection />
       <HowItWorksSection />
       <AccountabilitySection />
+      <PublicStatsSection />
       <AuthoritiesSection />
       <ForAuthoritiesSection />
       <KnowTheLawTeaser />

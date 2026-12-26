@@ -29,3 +29,14 @@ dist-ssr/
 *.njsproj
 *.sln
 *.sw?
+
+# CivicAlert: env examples are committed, real env files never are
+.env.*
+!.env.example
+# Backend / mobile local state (also covered by their own .gitignore)
+backend/.venv/
+backend/db.sqlite3
+backend/private_media/
+mobile/.expo/
+mobile/dist/
+*.sqlite3

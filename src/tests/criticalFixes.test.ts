@@ -53,7 +53,7 @@ describe('Critical fixes: demo honesty and privacy', () => {
     const legacy = {
       id: 'rep-123-old',
       publicId: 'CA-2026-1234',
-      categorySlug: 'sewage',
+      categorySlug: 'sewage-overflow',
       categoryTitle: 'Sewage',
       title: 'Legacy report',
       description: 'Created by the old build and published unmoderated.',

@@ -132,7 +132,7 @@ describe('High fixes', () => {
 
   it('H4: reporter contact is kept device-local and never in public projection', async () => {
     const { report } = await reportService.createReport({
-      categorySlug: 'sewage',
+      categorySlug: 'sewage-overflow',
       title: 'Sewage overflow near the junction',
       description: 'Effluent is pooling across the walkway near the junction.',
       lat: 6.5,

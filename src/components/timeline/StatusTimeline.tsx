@@ -10,12 +10,21 @@ interface StatusTimelineProps {
   report: Report;
   onReportUpdated?: (updated: Report) => void;
   interactiveFollowUp?: boolean;
+  /**
+   * 'demo' (default): seeded/device-only data, follow-up is a browser
+   * marker. 'live': API data; follow-up goes through onFollowUp to the
+   * server and its real response message is shown.
+   */
+  mode?: 'demo' | 'live';
+  onFollowUp?: () => Promise<string>;
 }
 
 export const StatusTimeline: React.FC<StatusTimelineProps> = ({
   report,
   onReportUpdated,
   interactiveFollowUp = true,
+  mode = 'demo',
+  onFollowUp,
 }) => {
   const [isFlagging, setIsFlagging] = useState(false);
   const [flagFeedback, setFlagFeedback] = useState<string | null>(null);
@@ -37,15 +46,35 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
     return 'upcoming';
   };
 
-  const handleFollowUp = () => {
+  const [flagError, setFlagError] = useState<string | null>(null);
+
+  const handleFollowUp = async () => {
     setIsFlagging(true);
+    setFlagFeedback(null);
+    setFlagError(null);
+    if (mode === 'live' && onFollowUp) {
+      try {
+        setFlagFeedback(await onFollowUp());
+      } catch (err) {
+        setFlagError(
+          err instanceof Error ? err.message : 'The follow-up flag could not be sent.'
+        );
+      } finally {
+        setIsFlagging(false);
+      }
+      return;
+    }
     setTimeout(() => {
       const res = reportService.requestFollowUp(
         report.publicId,
         'Citizen community follow-up requested via interactive portal.'
       );
       setIsFlagging(false);
-      setFlagFeedback(res.message);
+      if (res.success) {
+        setFlagFeedback(res.message);
+      } else {
+        setFlagError(res.message);
+      }
       if (res.report && onReportUpdated) {
         onReportUpdated(res.report);
       }
@@ -58,12 +87,12 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#087F5B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0B7A3E]">
               Public Tracking Reference
             </span>
-            <DemoDataBadge />
+            {(mode === 'demo' || report.isDemo) && <DemoDataBadge />}
           </div>
-          <h3 className="text-2xl font-extrabold text-[#102542] flex items-center gap-3">
+          <h3 className="text-2xl font-extrabold text-[#0F2747] flex items-center gap-3">
             <span>{report.publicId}</span>
             <StatusBadge status={report.status} size="md" />
           </h3>
@@ -83,19 +112,28 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
               leftIcon={<Flag className="w-4 h-4 text-[#F6B800]" />}
               className="border-slate-300 text-xs font-semibold py-2"
             >
-              Flag for Follow-up ({report.followUpCount || 0})
+              Flag for Follow-up{mode === 'demo' ? ` (${report.followUpCount || 0})` : ''}
             </Button>
-            <span className="text-[11px] text-slate-500">
-              Recorded in this browser only — nothing is sent in this demo
+            <span className="text-xs text-slate-500">
+              {mode === 'live'
+                ? 'Sends an internal review flag to CivicAlert (one per report per day). It does not promise agency action.'
+                : 'Recorded in this browser only — nothing is sent in this demo'}
             </span>
           </div>
         )}
       </div>
 
       {flagFeedback && (
-        <div className="bg-[#EAF7F1] border border-[#087F5B]/30 rounded-lg p-3 text-xs text-[#087F5B] flex items-center gap-2">
+        <div role="status" className="bg-[#E8F5EC] border border-[#0B7A3E]/30 rounded-lg p-3 text-xs text-[#0B7A3E] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{flagFeedback}</span>
+        </div>
+      )}
+
+      {flagError && (
+        <div role="alert" className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 shrink-0" />
+          <span>{flagError}</span>
         </div>
       )}
 
@@ -111,11 +149,11 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
             let circleClass = 'bg-slate-200 text-slate-600';
 
             if (state === 'completed') {
-              pillClass = 'border-[#087F5B]/30 bg-[#EAF7F1] text-[#087F5B]';
-              circleClass = 'bg-[#087F5B] text-white';
+              pillClass = 'border-[#0B7A3E]/30 bg-[#E8F5EC] text-[#0B7A3E]';
+              circleClass = 'bg-[#0B7A3E] text-white';
             } else if (state === 'current') {
-              pillClass = 'border-[#102542] bg-[#102542] text-white shadow-xs';
-              circleClass = 'bg-[#F6B800] text-[#102542]';
+              pillClass = 'border-[#0F2747] bg-[#0F2747] text-white shadow-xs';
+              circleClass = 'bg-[#F6B800] text-[#0F2747]';
             }
 
             return (
@@ -130,7 +168,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate">{stage.label}</div>
-                  <div className="text-[10px] opacity-80 uppercase tracking-wider">
+                  <div className="text-xs opacity-80 uppercase tracking-wider">
                     {state === 'completed' ? 'Passed' : state === 'current' ? 'Current' : 'Pending'}
                   </div>
                 </div>
@@ -146,7 +184,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Recorded Activity Log & Provenance
           </h4>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-xs text-slate-500">
             {report.events.length} event{report.events.length === 1 ? '' : 's'} recorded
           </span>
         </div>
@@ -167,7 +205,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
                 {/* Marker Dot */}
                 <div
                   className={`absolute -left-6 top-1.5 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center shadow-xs ${
-                    isLatest ? 'bg-[#087F5B]' : 'bg-slate-400'
+                    isLatest ? 'bg-[#0B7A3E]' : 'bg-slate-400'
                   }`}
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-white" />
@@ -176,7 +214,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/80 hover:border-slate-300 transition-colors">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[#102542]">
+                      <span className="text-xs font-bold text-[#0F2747]">
                         {event.eventType.replace(/_/g, ' ').toUpperCase()}
                       </span>
                       <StatusBadge status={event.toStatus} size="sm" showIcon={false} />
@@ -189,7 +227,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
 
                   {/* Actor Attribution */}
                   <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-2">
-                    <User className="w-3.5 h-3.5 text-[#087F5B]" />
+                    <User className="w-3.5 h-3.5 text-[#0B7A3E]" />
                     <span>Actor: {event.actorLabel}</span>
                   </div>
 
@@ -200,7 +238,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
 
                   {/* Evidence attachment indicator */}
                   {event.evidenceUrl && (
-                    <div className="mt-3 flex items-center gap-3 p-2.5 bg-[#EAF7F1]/60 rounded-lg border border-[#087F5B]/20">
+                    <div className="mt-3 flex items-center gap-3 p-2.5 bg-[#E8F5EC]/60 rounded-lg border border-[#0B7A3E]/20">
                       <div className="w-12 h-12 rounded bg-slate-200 overflow-hidden shrink-0">
                         <img
                           src={event.evidenceUrl}
@@ -209,7 +247,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
                         />
                       </div>
                       <div className="text-xs">
-                        <div className="font-semibold text-[#087F5B] flex items-center gap-1">
+                        <div className="font-semibold text-[#0B7A3E] flex items-center gap-1">
                           <ImageIcon className="w-3.5 h-3.5" />
                           <span>Supporting Evidence Attached</span>
                         </div>
@@ -229,9 +267,18 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
       {/* Trust & Transparency Note */}
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-500 flex items-start gap-2.5">
         <ShieldAlert className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-        <p>
-          <strong>Demonstration notice:</strong> This timeline shows seeded demonstration data or records stored only in this browser. No moderator or agency has reviewed or acted on these reports, and no status can be changed in this demo.
-        </p>
+        {mode === 'live' ? (
+          <p>
+            <strong>Recorded timeline:</strong> These are the public events CivicAlert has
+            recorded for this report. Internal routing to an organisation is not verified
+            agency delivery or acknowledgement, and a status here does not guarantee action
+            by any authority.
+          </p>
+        ) : (
+          <p>
+            <strong>Demonstration notice:</strong> This timeline shows seeded demonstration data or records stored only in this browser. No moderator or agency has reviewed or acted on these reports, and no status can be changed in this demo.
+          </p>
+        )}
       </div>
     </div>
   );

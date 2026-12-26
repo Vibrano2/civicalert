@@ -7,15 +7,15 @@ export const KnowTheLawTeaser: React.FC = () => {
   return (
     <section className="py-16 bg-white border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-br from-[#102542] to-[#1a385f] rounded-3xl p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#0F2747] to-[#1a385f] rounded-3xl p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
           {/* Subtle Background Icon */}
           <div className="absolute right-4 -bottom-6 text-white/5 pointer-events-none">
             <Scale className="w-80 h-80" />
           </div>
 
           <div className="relative z-10 max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#EAF7F1] text-xs font-bold uppercase tracking-wider backdrop-blur-xs">
-              <BookOpen className="w-3.5 h-3.5 text-[#087F5B]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#E8F5EC] text-xs font-bold uppercase tracking-wider backdrop-blur-xs">
+              <BookOpen className="w-3.5 h-3.5 text-[#0B7A3E]" />
               <span>Civic Legal Awareness Center</span>
             </div>
 
@@ -32,7 +32,7 @@ export const KnowTheLawTeaser: React.FC = () => {
                 <Button
                   variant="primary"
                   size="md"
-                  className="font-bold bg-[#087F5B] hover:bg-[#066347]"
+                  className="font-bold bg-[#0B7A3E] hover:bg-[#095F31]"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                 >
                   Explore Know the Law

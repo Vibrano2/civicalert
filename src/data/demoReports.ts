@@ -90,7 +90,7 @@ export const INITIAL_DEMO_REPORTS: Report[] = [
   {
     id: 'rep-demo-002',
     publicId: 'CA-2026-4412',
-    categorySlug: 'illegal-waste',
+    categorySlug: 'illegal-dumping',
     categoryTitle: 'Illegal Waste Dumping',
     title: 'Open commercial waste dump developing behind community market',
     description: 'A vacant corridor behind the neighborhood vegetable market is being used as an unpermitted dumping ground by tipper carts and market vendors. Debris has accumulated over 3 weeks.',
@@ -269,7 +269,7 @@ export const INITIAL_DEMO_REPORTS: Report[] = [
   {
     id: 'rep-demo-004',
     publicId: 'CA-2026-1928',
-    categorySlug: 'sewage',
+    categorySlug: 'sewage-overflow',
     categoryTitle: 'Sewage Overflow',
     title: 'Burst commercial septic line leaking into public storm culvert',
     description: 'Blackwater and foul-smelling effluent bubbling up from broken private connection pipe into open roadside gutter. Serious biohazard risk opposite neighborhood pharmacy.',

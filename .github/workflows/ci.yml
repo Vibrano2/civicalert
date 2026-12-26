@@ -1,0 +1,76 @@
+name: CI
+# NOTE: pushing changes under .github/workflows/ requires a GitHub token
+# with the `workflow` scope; a plain repo token will be rejected.
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  frontend:
+    name: Frontend (lint, test, build demo + API mode)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Build (demo mode, no API URL)
+        run: npm run build
+      - name: Build (API mode)
+        env:
+          VITE_API_BASE_URL: https://api.civicalert.site
+        run: npm run build
+
+  backend:
+    name: Backend (migrations check, tests, deploy check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: No missing migrations
+        run: python manage.py makemigrations --check --dry-run
+      - name: Migrations apply cleanly
+        run: python manage.py migrate --noinput
+      - name: Seed categories (idempotent)
+        run: python manage.py seed_demo --categories-only
+      - run: python manage.py test core
+      - name: Production settings boot check (fail-closed env present)
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_SECRET_KEY: ci-only-not-a-real-secret
+          DJANGO_ALLOWED_HOSTS: api.civicalert.site
+        run: python manage.py check
+
+  mobile:
+    name: Mobile (typecheck, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      # npm ci needs the lockfile in sync; fall back message is in README.
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # `npx expo export --platform android` is a useful bundle check but
+      # slow; run it manually / in release CI (see mobile/README.md).

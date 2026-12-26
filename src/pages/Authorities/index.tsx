@@ -5,17 +5,19 @@ import { DemoDataBadge } from '../../components/common/DemoDataBadge';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Report } from '../../types';
 import { reportService } from '../../services/reportService';
+import { publicMode } from '../../services/publicData';
 import { Lock, AlertCircle, Eye } from 'lucide-react';
 
 /**
- * Read-only illustrative preview of a future agency view.
+ * Illustrative authorities page (slice 10).
  *
- * There is no agency access, no authentication, and no backend in this
- * demonstration. This page cannot change any report's status, add
- * events, or attach evidence — it only displays the seeded public
- * demonstration reports exactly as the public board shows them.
+ * The agency workflow itself lives behind sign-in at /agency for
+ * verified, scoped officers; this public page stays a read-only
+ * illustration using seeded demonstration data. It cannot change any
+ * report, and no authority is claimed as a partner.
  */
 export const AuthoritiesPage: React.FC = () => {
+  const isLive = publicMode() === 'live';
   const [reports] = useState<Report[]>(reportService.getPublicReports());
   const [selectedReport, setSelectedReport] = useState<Report | undefined>(reports[0]);
 
@@ -26,16 +28,16 @@ export const AuthoritiesPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#087F5B]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0B7A3E]">
                 Agency Pilot Architecture
               </span>
               <DemoDataBadge />
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#102542] tracking-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F2747] tracking-tight">
               Civic Intelligence For Public Authorities
             </h1>
             <p className="mt-4 text-base sm:text-lg text-[#475569] leading-relaxed">
-              CivicAlert is designed to organise citizen environmental documentation into structured, geocoded action queues for municipal service providers. That agency workflow is not built yet: this page is a read-only illustration using seeded demonstration data.
+              CivicAlert organises citizen environmental documentation into structured, geocoded queues. Verified agency officers work only on reports assigned to them, inside their jurisdiction and category scope, after signing in. This public page is a read-only illustration using seeded demonstration data.
             </p>
           </div>
 
@@ -50,9 +52,11 @@ export const AuthoritiesPage: React.FC = () => {
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 flex items-start gap-3.5">
           <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
           <div className="space-y-1 text-xs sm:text-sm text-amber-900 leading-relaxed">
-            <strong className="block font-bold">Illustrative preview only — no agency access exists</strong>
+            <strong className="block font-bold">Illustrative preview — no agency partnership is claimed</strong>
             <p>
-              There is no backend, no agency login, and no pilot partner connected to this demonstration. Nobody can review, assign, or change the status of any report here, and reports submitted in this demo are stored only on the reporter&apos;s own device and never reach any authority.
+              {isLive
+                ? 'Agency access exists only for manually verified officers with scoped roles; submitting a pilot request never grants access or makes an organisation a partner. Nobody can review, assign, or change the status of any report on this public page, and internal routing is not verified agency delivery or acknowledgement.'
+                : 'The CivicAlert API is not configured for this site, so there is no agency login here and no pilot partner connected to this demonstration. Nobody can review, assign, or change the status of any report here, and reports submitted in this demo are stored only on the reporter\'s own device and never reach any authority.'}
             </p>
           </div>
         </div>
@@ -60,50 +64,52 @@ export const AuthoritiesPage: React.FC = () => {
         {/* Planned Security & Access Prerequisites */}
         <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm space-y-6">
           <div className="flex items-center gap-2">
-            <Lock className="w-5 h-5 text-[#087F5B]" />
-            <h2 className="text-xl font-bold text-[#102542]">
-              Planned Operational Security & Verification Controls
+            <Lock className="w-5 h-5 text-[#0B7A3E]" />
+            <h2 className="text-xl font-bold text-[#0F2747]">
+              Operational Security & Verification Controls
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-            The controls below are specified in the CivicAlert Technical Requirements Document (TRD) for a future pilot. They are not implemented in this demonstration and no agency account can be created.
+            {isLive
+              ? 'These controls are implemented in the CivicAlert API and apply to every staff account. Accounts and roles are created only by CivicAlert admins after manual verification.'
+              : 'These controls are implemented in the CivicAlert API for a verified pilot. They are not active in this device-only demonstration and no agency account can be created here.'}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EAF7F1] text-[#087F5B] flex items-center justify-center font-bold text-xs">
+              <div className="w-8 h-8 rounded-lg bg-[#E8F5EC] text-[#0B7A3E] flex items-center justify-center font-bold text-xs">
                 1
               </div>
-              <h3 className="font-bold text-sm text-[#102542]">Mandatory MFA & RBAC (planned)</h3>
+              <h3 className="font-bold text-sm text-[#0F2747]">Mandatory MFA & Scoped Roles</h3>
               <p className="text-xs text-[#475569] leading-relaxed">
-                In a pilot, agency officers would authenticate via hardware or time-based Multi-Factor Authentication with least-privilege role scoping.
+                Staff sign in with email and password plus a time-based authenticator code (TOTP). Roles are scoped by state/LGA and category, and nobody can grant themselves access.
               </p>
             </div>
 
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EAF7F1] text-[#087F5B] flex items-center justify-center font-bold text-xs">
+              <div className="w-8 h-8 rounded-lg bg-[#E8F5EC] text-[#0B7A3E] flex items-center justify-center font-bold text-xs">
                 2
               </div>
-              <h3 className="font-bold text-sm text-[#102542]">Strict Jurisdiction Scoping (planned)</h3>
+              <h3 className="font-bold text-sm text-[#0F2747]">Strict Jurisdiction Scoping</h3>
               <p className="text-xs text-[#475569] leading-relaxed">
-                In a pilot, officers would only view unredacted incident records originating within their authorised state and local government boundary.
+                Officers only see reports assigned to them or their organisation, inside their authorised state/LGA and category scope. Staff views and transitions are audit-logged.
               </p>
             </div>
 
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EAF7F1] text-[#087F5B] flex items-center justify-center font-bold text-xs">
+              <div className="w-8 h-8 rounded-lg bg-[#E8F5EC] text-[#0B7A3E] flex items-center justify-center font-bold text-xs">
                 3
               </div>
-              <h3 className="font-bold text-sm text-[#102542]">Evidence-Backed Transitions (planned)</h3>
+              <h3 className="font-bold text-sm text-[#0F2747]">Evidence-Backed Transitions</h3>
               <p className="text-xs text-[#475569] leading-relaxed">
-                In a pilot, statuses could not advance without recorded action notes or attached photo proof of site remediation, recorded by an authenticated officer.
+                Moving a report to In Progress requires a documented activity note, and Resolved requires an outcome note or evidence. Officers cannot publish reports or resolve their own submissions.
               </p>
             </div>
           </div>
         </div>
 
         {/* Read-only illustrative preview */}
-        <div className="bg-[#102542] rounded-3xl p-6 sm:p-10 border border-slate-800 text-white shadow-xl space-y-6">
+        <div className="bg-[#0F2747] rounded-3xl p-6 sm:p-10 border border-slate-800 text-white shadow-xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
             <div>
               <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">
@@ -131,12 +137,14 @@ export const AuthoritiesPage: React.FC = () => {
                 {reports.map((r) => {
                   const isSelected = r.id === selectedReport?.id;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={r.id}
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedReport(r)}
-                      className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      className={`block w-full text-left p-3.5 rounded-xl border cursor-pointer transition-all ${
                         isSelected
-                          ? 'bg-[#087F5B]/30 border-emerald-500'
+                          ? 'bg-[#0B7A3E]/30 border-emerald-500'
                           : 'bg-slate-900 border-slate-800 hover:bg-slate-800/60'
                       }`}
                     >
@@ -147,10 +155,10 @@ export const AuthoritiesPage: React.FC = () => {
                         <StatusBadge status={r.status} size="sm" />
                       </div>
                       <div className="text-xs font-semibold text-white line-clamp-1">{r.title}</div>
-                      <div className="text-[11px] text-slate-400 mt-1">
+                      <div className="text-xs text-slate-400 mt-1">
                         {r.publicLocation.generalArea}, {r.publicLocation.state}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -173,7 +181,7 @@ export const AuthoritiesPage: React.FC = () => {
                   {selectedReport.description}
                 </p>
 
-                <div className="text-[11px] text-slate-400">
+                <div className="text-xs text-slate-400">
                   {selectedReport.publicLocation.generalArea}, {selectedReport.publicLocation.state} •
                   approximate public location only
                 </div>
@@ -186,7 +194,7 @@ export const AuthoritiesPage: React.FC = () => {
                       alt={selectedReport.media[0].alt}
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded text-[10px] text-white">
+                    <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded text-xs text-white">
                       Seeded demonstration photo
                     </div>
                   </div>
@@ -211,8 +219,8 @@ export const AuthoritiesPage: React.FC = () => {
                   ))}
                 </div>
 
-                <p className="text-[11px] text-slate-400 pt-1">
-                  This preview is read-only. Real status changes would require an authenticated moderator or agency account on a backend that does not exist yet.
+                <p className="text-xs text-slate-400 pt-1">
+                  This preview is read-only demonstration data. Real status changes happen only through authenticated, scoped moderator or agency accounts.
                 </p>
               </div>
             )}
@@ -221,9 +229,9 @@ export const AuthoritiesPage: React.FC = () => {
 
         {/* Next Step CTA */}
         <div className="text-center space-y-4 max-w-xl mx-auto">
-          <h2 className="text-2xl font-bold text-[#102542]">Interested in a local authority pilot?</h2>
+          <h2 className="text-2xl font-bold text-[#0F2747]">Interested in a local authority pilot?</h2>
           <p className="text-sm text-[#475569]">
-            No pilot is running yet. Registering interest helps scope a future pilot; it does not create an account or connect any agency system.
+            Registering interest helps scope a pilot; it does not create an account, grant agency access, or make your organisation a partner. Every request is reviewed and verified manually.
           </p>
           <div className="pt-2">
             <Link to="/pilot-request">

@@ -1,9 +1,15 @@
-export type ReportCategorySlug = 
-  | 'illegal-waste'
+/**
+ * Canonical Phase 1 slugs (PRD section 4; backend PHASE1_CATEGORIES).
+ * The API rejects anything else with invalid_category, so web, mobile
+ * and backend must use exactly these six values.
+ */
+export type ReportCategorySlug =
+  | 'illegal-dumping'
   | 'blocked-drainage'
   | 'flooding'
-  | 'sewage'
-  | 'water-pollution';
+  | 'sewage-overflow'
+  | 'water-pollution'
+  | 'other-environmental';
 
 export interface ReportCategory {
   id: string;
@@ -24,6 +30,7 @@ export type ReportStatus =
   | 'resolved'
   | 'rejected'
   | 'duplicate'
+  | 'reopened'
   | 'closed_unverified';
 
 export type PostcodeVerificationStatus =
@@ -55,8 +62,9 @@ export interface ReportEvent {
 }
 
 export interface ReportLocation {
-  lat: number;
-  lng: number;
+  /** Absent when a moderator hid the public pin; never a precise fallback. */
+  lat?: number;
+  lng?: number;
   address?: string;
   generalArea: string;
   state: string;
@@ -93,7 +101,8 @@ export interface Report {
   status: ReportStatus;
   visibility: 'pending_review' | 'public' | 'redacted' | 'rejected';
   
-  // Locations: precise is private, publicLocation is snapped to ~200m grid
+  // Locations: precise is private. Public pins are grid-snapped (demo
+  // ~200 m; live API ~1.1 km, coarsenable/hideable by moderators).
   preciseLocation?: {
     lat: number;
     lng: number;
