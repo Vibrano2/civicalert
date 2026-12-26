@@ -25,7 +25,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 DJANGO_DEBUG=1 .venv/bin/python manage.py migrate
 DJANGO_DEBUG=1 .venv/bin/python manage.py seed_demo   # categories + labelled demo
 DJANGO_DEBUG=1 .venv/bin/python manage.py runserver
-DJANGO_DEBUG=1 .venv/bin/python manage.py test core   # 41 tests
+DJANGO_DEBUG=1 .venv/bin/python manage.py test core   # 63 tests
 ```
 
 SQLite is the dev default. Set `DATABASE_URL=postgres://...` for Postgres
@@ -136,6 +136,8 @@ SQLite is the dev default. Set `DATABASE_URL=postgres://...` for Postgres
 | GET | `admin/inbox/` + POST `admin/inbox/{kind}/{id}/` | admin inbox list/read/responded/closed |
 | GET | `admin/analytics/` `admin/audit/` | admin (scoped); real counts, demo excluded |
 | GET | `public/stats/` | approved non-demo counts with method label |
+| POST | `client-errors/` | throttled, size-capped, PII-scrubbed, logs only |
+| GET/POST | `unsubscribe/{token}/` | GET confirms only; POST one-click suppresses marketing email |
 
 Errors: `{code, message, requestId}`. Rate limits: anon 120/h, user 600/h,
 auth/OTP 20/h, report create 30/h, track 30/h, follow-up 10/h, flag 10/h,
@@ -179,3 +181,42 @@ or accept SQLite; first admin email; pilot state/LGA + agency
 confirmation; legal/NDPR review incl. retention; NIPOST access
 (separate gate); hosting/domain + HTTPS. Full checklist: root README
 Gate 0.
+
+## Launch-checklist seams (backend)
+
+- **Login lockout**: failed password attempts counted per email+IP in the
+  Django cache (`LOGIN_LOCKOUT_MAX_ATTEMPTS`=5,
+  `LOGIN_LOCKOUT_WINDOW_SECONDS`=900); success clears; every failure returns
+  the same generic error; failures are audit-logged without password/raw
+  email/IP. LocMem cache is per-process — use a shared cache backend for a
+  strict global count on multi-process hosting.
+- **Turnstile**: set `TURNSTILE_SECRET_KEY` (site key in the client) to
+  fail-closed verify register, login, OTP request, report create, pilot,
+  contact and flag (`turnstileToken` / `cf-turnstile-response`). Unset =
+  no-op.
+- **Logging/Sentry**: all log records pass a PII-scrubbing filter
+  (emails/phones/tokens/secrets/precise coordinates). Sentry is optional:
+  set `SENTRY_DSN` and `pip install sentry-sdk` in the app virtualenv
+  (not in `requirements.txt`); `send_default_pii=False`, tracing defaults
+  to 0. Browser/mobile errors can POST to `client-errors/` (throttled,
+  8 KB cap, scrubbed, logs only). API responses carry
+  `X-Robots-Tag: noindex, nofollow`.
+- **Marketing consent**: register accepts opt-in `marketingEmailConsent` /
+  `phoneConsent` (unchecked = no consent) plus sanitized
+  utm_*/landing/referrer `attribution`. `notifications.send_marketing_email`
+  refuses without consent, for suppressed addresses, or while email /
+  `PUBLIC_API_BASE_URL` is unconfigured, and sends RFC 8058 one-click
+  `List-Unsubscribe` headers. Transactional report notifications are not
+  marketing and are never consent-gated.
+- **Encrypted backups**: `BACKUP_PASSPHRASE=... python manage.py
+  backup_data [--include-media]` (SQLite backup API, or `pg_dump` when
+  `DATABASE_URL` is Postgres; AES-256-CBC/PBKDF2 via openssl, SHA-256
+  manifest inside, `BACKUP_RETENTION_DAYS` pruning) and
+  `restore_data <file> [--force] [--target-db PATH] [--restore-media]`.
+  Both refuse without the passphrase env var; restore verifies the manifest
+  and refuses overwrite without `--force`. Test restores to a scratch
+  `--target-db` regularly; keep passphrase and backups apart.
+- **Passenger**: `passenger_wsgi.py` builds the Django WSGI app directly
+  (never imports itself / the cPanel selector loader — recursion) and
+  defensively discovers venv site-packages via `VIRTUAL_ENV` or
+  `~/virtualenv/<app>/*/lib/python*/site-packages`.

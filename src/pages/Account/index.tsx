@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ModeNotice } from '../../components/common/ModeNotice';
+import { Turnstile } from '../../components/common/Turnstile';
 import {
   ReporterReportProjection,
   api,
@@ -129,6 +130,7 @@ export const RegisterPage: React.FC = () => {
           Password
           <input type="password" required className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </label>
+        <Turnstile action="register" />
         <Button type="submit" isLoading={busy} disabled={!apiConfigured} className="w-full justify-center">
           Create account
         </Button>

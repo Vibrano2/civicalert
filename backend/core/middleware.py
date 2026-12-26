@@ -23,7 +23,10 @@ class RequestIdAndCorsMiddleware:
             response["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Idempotency-Key, X-Tracking-Secret"
             response["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
             response["Vary"] = "Origin"
-        # API responses are JSON/media downloads, never HTML to embed.
+        # API responses are JSON/media downloads, never HTML to embed, and
+        # must never be indexed (report ids/contacts stay out of search).
+        if request.path.startswith("/api/"):
+            response.setdefault("X-Robots-Tag", "noindex, nofollow")
         response.setdefault("Content-Security-Policy",
                             "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
         response.setdefault("X-Content-Type-Options", "nosniff")

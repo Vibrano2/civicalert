@@ -14,6 +14,7 @@ import {
   hasRole,
 } from '../../services/apiClient';
 import { useAuth } from '../../services/auth';
+import { Turnstile } from '../../components/common/Turnstile';
 
 /**
  * Staff web UI (slices 3-9): login, moderation queue, agency dashboard,
@@ -202,6 +203,7 @@ export const LoginPage: React.FC = () => {
           <input className={inputCls} value={totpCode} onChange={(e) => setTotpCode(e.target.value)}
             inputMode="numeric" autoComplete="one-time-code" />
         </label>
+        <Turnstile action="login" />
         <Button type="submit" isLoading={busy} className="w-full justify-center">
           Sign in
         </Button>

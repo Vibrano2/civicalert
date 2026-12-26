@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { CivicAlertFooterLogo } from '../common/CivicAlertLogo';
 import { ShieldAlert, Mail, MapPin, ExternalLink } from 'lucide-react';
+import { openConsentManager } from '../../services/consent';
 
 export const Footer: React.FC = () => {
   return (
@@ -15,7 +16,7 @@ export const Footer: React.FC = () => {
               <strong>CivicAlert is an independent civic-tech platform.</strong> We are not a government agency, police department, or emergency response service.
             </span>
           </div>
-          <span className="text-slate-400">
+          <span className="text-slate-300">
             For urgent life-threatening emergencies, call national emergency numbers immediately.
           </span>
         </div>
@@ -29,7 +30,7 @@ export const Footer: React.FC = () => {
             <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
               Empowering citizens across Nigeria to document environmental hazards, pinpoint affected locations with geographic evidence, and track follow-up progress transparently.
             </p>
-            <div className="pt-2 text-xs text-slate-400 space-y-1">
+            <div className="pt-2 text-xs text-slate-300 space-y-1">
               <div className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#0B7A3E]" />
                 <span>Operating across Nigerian metropolitan communities</span>
@@ -39,7 +40,7 @@ export const Footer: React.FC = () => {
                 <a href="mailto:contact@civicalert.site" className="hover:text-white transition-colors">
                   contact@civicalert.site
                 </a>
-                <span className="text-slate-400">(mailbox verification pending)</span>
+                <span className="text-slate-300">(mailbox verification pending)</span>
               </div>
             </div>
           </div>
@@ -124,7 +125,7 @@ export const Footer: React.FC = () => {
                   Terms of Service
                 </Link>
               </li>
-              <li className="pt-2 text-xs text-slate-400">
+              <li className="pt-2 text-xs text-slate-300">
                 <span className="block font-medium text-slate-300">Data Guarantee:</span>
                 Personal contact details are never sold or exposed on public dashboards.
               </li>
@@ -133,12 +134,20 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar: Copyright & Final Legal Note */}
-        <div className="mt-12 pt-8 border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="mt-12 pt-8 border-t border-slate-800 text-xs text-slate-300 flex flex-col md:flex-row items-center justify-between gap-4">
           <p>© {new Date().getFullYear()} CivicAlert. All rights reserved. Built for Nigerian civic engagement.</p>
           <div className="flex items-center gap-6">
             <Link to="/contact" className="hover:text-white transition-colors">
               Contact
             </Link>
+            <button
+              type="button"
+              onClick={openConsentManager}
+              aria-label="Open privacy choices"
+              className="min-h-[44px] hover:text-white transition-colors"
+            >
+              Privacy choices
+            </button>
           </div>
         </div>
       </div>

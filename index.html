@@ -18,14 +18,30 @@
     <meta name="twitter:description" content="Report environmental hazards in Nigeria and track what happens after reporting. See it. Report it. Track the action." />
     <meta name="twitter:image" content="https://civicalert.site/assets/brand/logo-full.png" />
     <title>CivicAlert | Cleaner Communities. Safer Nigeria.</title>
+    <!-- Verified facts only: name, canonical URL, existing logo asset.
+         No address, partner, or FAQ schema (no visible FAQ exists yet). -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "CivicAlert",
-        "url": "https://civicalert.site/",
-        "description": "Citizen environmental incident reporting and accountable follow-up in Nigeria.",
-        "inLanguage": "en-NG"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://civicalert.site/#organization",
+            "name": "CivicAlert",
+            "url": "https://civicalert.site/",
+            "logo": "https://civicalert.site/assets/brand/logo-full.png",
+            "description": "Independent Nigerian civic-tech platform for environmental incident reporting. Not a government agency or emergency service."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://civicalert.site/#website",
+            "name": "CivicAlert",
+            "url": "https://civicalert.site/",
+            "description": "Citizen environmental incident reporting and accountable follow-up in Nigeria.",
+            "inLanguage": "en-NG",
+            "publisher": { "@id": "https://civicalert.site/#organization" }
+          }
+        ]
       }
     </script>
   </head>

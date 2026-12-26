@@ -9,16 +9,21 @@
   RewriteRule . /index.html [L]
 </IfModule>
 
-# Security headers. If the API host is not api.civicalert.site, update
-# connect-src below to match VITE_API_BASE_URL or live API calls break.
+# Security headers (kept in sync with vercel.json). connect-src allows
+# any https: API origin so the same build works against the preview API
+# and the production API (VITE_API_BASE_URL decides which). Turnstile /
+# Google / Meta hosts are allowed but only contacted when the matching
+# VITE_* ID is configured AND the visitor consents (Turnstile: when a
+# site key is configured).
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org; connect-src 'self' https://api.civicalert.site; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
-  # Enable only after HTTPS is verified live for this domain + subdomains:
-  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://www.facebook.com https://www.google-analytics.com; connect-src 'self' https:; font-src 'self' data:; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+  # HTTPS is verified on the preview host (Let's Encrypt). Keep HSTS
+  # only on hosts served over HTTPS with a valid certificate.
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 </IfModule>
 
 # Never serve env files or VCS metadata if they are ever uploaded by mistake.

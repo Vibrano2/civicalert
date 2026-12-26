@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from .errors import error_response
+from .launch import turnstile_gate
 from .media import MediaValidationError, process_and_store
 from .models import (AuditLog, ContactMessage, FollowUpRequest, ModerationFlag,
                      Notification, Organization, PilotRequest, PostcodeLookup,
@@ -679,6 +680,9 @@ def _flag_payload(f):
 @api_view(["POST"])
 @throttle_classes([FlagThrottle])
 def flag_report(request, public_id):
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     report = Report.objects.filter(public_id=public_id, visibility=Visibility.APPROVED).first()
     if report is None:
         return error_response(request, 404, "not_found", "Report not found or not published.")
@@ -829,6 +833,9 @@ def _honeypot_tripped(request):
 @api_view(["POST"])
 @throttle_classes([PilotContactThrottle])
 def pilot_request_create(request):
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     if _honeypot_tripped(request):
         return error_response(request, 400, "spam_rejected", "Submission rejected.")
     data = request.data
@@ -857,6 +864,9 @@ def pilot_request_create(request):
 @api_view(["POST"])
 @throttle_classes([PilotContactThrottle])
 def contact_create(request):
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     if _honeypot_tripped(request):
         return error_response(request, 400, "spam_rejected", "Submission rejected.")
     data = request.data

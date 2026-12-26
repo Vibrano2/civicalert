@@ -15,6 +15,9 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from .errors import error_response
+from .launch import (clear_login_failures, client_ip, is_login_locked,
+                     parse_consent, record_login_failure,
+                     sanitize_attribution, turnstile_gate)
 from .models import AuthToken, EmailOTP, Role, RoleAssignment, TOTPDevice
 from .scope import active_assignments, is_staff
 from .security import (decrypt_secret, encrypt_secret, new_auth_token,
@@ -46,6 +49,8 @@ def user_payload(user):
                    "categories": list(a.categories.values_list("slug", flat=True))}
                   for a in active_assignments(user)],
         "totpEnrolled": hasattr(user, "totp_device") and user.totp_device.confirmed_at is not None,
+        "marketingEmailConsent": bool(getattr(user, "marketing_email_consent", False)),
+        "phoneConsent": bool(getattr(user, "phone_consent", False)),
     }
 
 
@@ -59,6 +64,9 @@ def _totp_ok(user, code):
 @api_view(["POST"])
 @throttle_classes([AuthThrottle])
 def register(request):
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     email = str(request.data.get("email", "")).strip().lower()
     password = str(request.data.get("password", ""))
     if "@" not in email or not password:
@@ -70,11 +78,26 @@ def register(request):
         validate_password(password)
     except DjangoValidationError as exc:
         return error_response(request, 400, "weak_password", " ".join(exc.messages))
+    # Marketing/phone consent is opt-in only: unchecked/absent = no consent.
+    # Attribution is sanitized to utm_*/landing/referrer before storage.
+    marketing_consent = parse_consent(
+        request.data.get("marketingEmailConsent",
+                         request.data.get("marketing_email_consent")))
+    phone_consent = parse_consent(
+        request.data.get("phoneConsent", request.data.get("phone_consent")))
+    now = timezone.now()
     user = User.objects.create_user(
         username=email, email=email, password=password,
-        display_name=str(request.data.get("displayName", ""))[:120])
+        display_name=str(request.data.get("displayName", ""))[:120],
+        marketing_email_consent=marketing_consent,
+        marketing_consent_at=now if marketing_consent else None,
+        phone_consent=phone_consent,
+        phone_consent_at=now if phone_consent else None,
+        attribution=sanitize_attribution(request.data.get("attribution"),
+                                         request.data))
     RoleAssignment.objects.create(user=user, role=Role.REPORTER)
-    audit(user, "auth.register", "user", user.id)
+    audit(user, "auth.register", "user", user.id,
+          {"marketingConsent": marketing_consent, "phoneConsent": phone_consent})
     # Identical response whether or not the email already existed
     # (enumeration-safe); the client signs in next to obtain a token.
     return Response({"message": "If this email can be registered, your account is ready to sign in."},
@@ -84,10 +107,27 @@ def register(request):
 @api_view(["POST"])
 @throttle_classes([AuthThrottle])
 def login(request):
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     email = str(request.data.get("email", "")).strip().lower()
+    ip = client_ip(request)
+    # Generic error for every failure mode (unknown email, wrong password,
+    # locked out) so responses never enumerate accounts or lockout state.
+    invalid = error_response(request, 401, "invalid_credentials",
+                             "Email or password is incorrect.")
+    if is_login_locked(email, ip):
+        audit(None, "auth.login_locked", "user", sha256_hex(email),
+              {"emailHash": sha256_hex(email), "ipHash": sha256_hex(ip)})
+        return invalid
     user = authenticate(request, username=email, password=str(request.data.get("password", "")))
     if user is None:
-        return error_response(request, 401, "invalid_credentials", "Email or password is incorrect.")
+        count, locked = record_login_failure(email, ip)
+        # Audit the failure without the password (or raw email/IP).
+        audit(None, "auth.login_failed", "user", sha256_hex(email),
+              {"emailHash": sha256_hex(email), "ipHash": sha256_hex(ip),
+               "attempts": count, "locked": locked})
+        return invalid
     totp_verified = False
     if is_staff(user):
         device = getattr(user, "totp_device", None)
@@ -101,6 +141,7 @@ def login(request):
             # Token is issued but staff endpoints stay blocked until TOTP
             # enrollment is confirmed (see staff gate in core.views).
             totp_verified = False
+    clear_login_failures(email, ip)  # success resets the lockout counter
     audit(user, "auth.login", "user", user.id)
     return Response({"token": issue_token(user, request.data.get("deviceLabel", ""), totp_verified),
                      "user": user_payload(user),
@@ -140,6 +181,9 @@ def me(request):
 def otp_request(request):
     """Enumeration-safe. Fail-closed 503 before any account lookup when SMTP
     is unconfigured, so the response reveals nothing about the email."""
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     if not settings.EMAIL_CONFIGURED:
         return error_response(request, 503, "email_unconfigured",
                               "Email verification is not configured yet. Please try again later.")

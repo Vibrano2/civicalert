@@ -5,9 +5,10 @@ configured; WhatsApp/SMS have no configured provider by default. Every
 unconfigured channel is recorded as skipped_unconfigured — never faked sent.
 """
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage, send_mail
 
-from .models import Notification, Role, RoleAssignment
+from .launch import unsubscribe_url
+from .models import EmailSuppression, Notification, Role, RoleAssignment
 
 
 def _email_row(report, kind, title, body, recipient_user=None, contact=""):
@@ -99,3 +100,41 @@ def assigned_officers(report):
                 organization_id=report.assigned_organization_id).select_related("user"):
             users.append(a.user)
     return users
+
+
+# --- Marketing email (consent + suppression gated) ---------------------------
+# Transactional report notifications above are NOT marketing and are never
+# gated on marketing consent. This sender is the only marketing path: it
+# refuses without explicit consent, refuses suppressed addresses, and
+# refuses while email or the public API base URL (unsubscribe links) is
+# unconfigured. Every sent message carries RFC 8058 one-click headers.
+
+def send_marketing_email(user, subject, body):
+    """Returns a state string: sent | refused_no_recipient |
+    refused_no_consent | refused_suppressed | skipped_unconfigured |
+    failed. Never raises for a refusal; never fakes a send."""
+    if user is None or not getattr(user, "email", ""):
+        return "refused_no_recipient"
+    if not getattr(user, "marketing_email_consent", False):
+        return "refused_no_consent"
+    email = user.email.strip().lower()
+    if EmailSuppression.objects.filter(email=email).exists():
+        return "refused_suppressed"
+    url = unsubscribe_url(email, user.id)
+    if not settings.EMAIL_CONFIGURED or not url:
+        return "skipped_unconfigured"
+    text = body if url in body else (
+        f"{body}\n\n--\nYou are receiving this because you opted in to "
+        f"CivicAlert updates. Unsubscribe: {url}\n")
+    message = EmailMessage(
+        subject=str(subject)[:200], body=text,
+        from_email=settings.DEFAULT_FROM_EMAIL, to=[email],
+        headers={
+            "List-Unsubscribe": f"<{url}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        })
+    try:
+        message.send(fail_silently=False)
+    except Exception:
+        return "failed"
+    return "sent"

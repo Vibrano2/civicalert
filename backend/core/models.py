@@ -22,9 +22,36 @@ class User(AbstractUser):
     display_name = models.CharField(max_length=120, blank=True)
     phone = models.CharField(max_length=32, blank=True)  # private, never public
     email_verified_at = models.DateTimeField(null=True, blank=True)
+    # Marketing consent is opt-in only (unchecked by default at register).
+    # Transactional report notifications are separate and never gated on
+    # these flags; marketing mail additionally honours EmailSuppression.
+    marketing_email_consent = models.BooleanField(default=False)
+    marketing_consent_at = models.DateTimeField(null=True, blank=True)
+    phone_consent = models.BooleanField(default=False)
+    phone_consent_at = models.DateTimeField(null=True, blank=True)
+    # Sanitized utm_*/landing/referrer only (core.launch.sanitize_attribution).
+    attribution = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
         return self.email
+
+
+class EmailSuppression(models.Model):
+    """Do-not-email list for marketing mail. A row here (from one-click
+    unsubscribe or manual suppression) blocks marketing sends even if the
+    user later re-consents, until an operator removes it deliberately."""
+
+    email = models.EmailField(unique=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                             on_delete=models.SET_NULL,
+                             related_name="email_suppressions")
+    reason = models.CharField(max_length=200, blank=True)
+    source = models.CharField(max_length=40, default="unsubscribe")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        self.email = (self.email or "").strip().lower()
+        return super().save(*args, **kwargs)
 
 
 class Role(models.TextChoices):

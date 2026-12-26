@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, views, workflow_views as wf
+from . import auth_views, launch_views, views, workflow_views as wf
 
 urlpatterns = [
     path("health/", views.health),
@@ -69,4 +69,7 @@ urlpatterns = [
     path("auth/totp/enroll/", auth_views.totp_enroll),
     path("auth/totp/verify/", auth_views.totp_verify),
     path("auth/totp/disable/", auth_views.totp_disable),
+    # Launch checklist: client-error intake + marketing unsubscribe
+    path("client-errors/", launch_views.client_errors),
+    path("unsubscribe/<str:token>/", launch_views.unsubscribe),
 ]

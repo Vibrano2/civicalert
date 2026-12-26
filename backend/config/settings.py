@@ -38,6 +38,11 @@ def env_int(name, default):
     return int(raw) if raw else default
 
 
+def env_float(name, default):
+    raw = os.environ.get(name, "").strip()
+    return float(raw) if raw else default
+
+
 def env_list(name, default=""):
     return [v.strip() for v in os.environ.get(name, default).split(",") if v.strip()]
 
@@ -119,7 +124,9 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"anon": "120/hour", "user": "600/hour", "auth": "20/hour",
                                "report_create": "30/hour", "track": "30/hour",
                                "follow_up": "10/hour", "flag": "10/hour",
-                               "pilot_contact": "5/hour", "postcode": "30/hour"},
+                               "pilot_contact": "5/hour", "postcode": "30/hour",
+                               "client_error": "60/hour",
+                               "unsubscribe": "30/hour"},
     "EXCEPTION_HANDLER": "core.errors.exception_handler",
     "UNAUTHENTICATED_USER": None,
 }
@@ -204,3 +211,78 @@ SMS_CONFIGURED = bool(SMS_API_URL and SMS_API_KEY)
 NIPOST_API_KEY = os.environ.get("NIPOST_API_KEY", "")
 NIPOST_LOOKUP_URL = os.environ.get("NIPOST_LOOKUP_URL", "")
 NIPOST_CONFIGURED = bool(NIPOST_API_KEY and NIPOST_LOOKUP_URL)
+
+# --- Launch checklist seams ---------------------------------------------------
+
+# Cache backs DRF throttling and the login lockout. LocMem is per-process
+# (fine for the $0 cPanel pilot); use a shared backend (e.g. Redis) for a
+# strict global lockout count across processes.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Login lockout: failed password attempts per email+IP (core.launch).
+LOGIN_LOCKOUT_MAX_ATTEMPTS = env_int("LOGIN_LOCKOUT_MAX_ATTEMPTS", 5)
+LOGIN_LOCKOUT_WINDOW_SECONDS = env_int("LOGIN_LOCKOUT_WINDOW_SECONDS", 15 * 60)
+
+# Cloudflare Turnstile: no-op until TURNSTILE_SECRET_KEY is set, then
+# fail-closed on register/login/OTP-request/report-create/pilot/contact/
+# flag. The matching site key belongs in the web/mobile client config.
+TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
+TURNSTILE_VERIFY_URL = os.environ.get(
+    "TURNSTILE_VERIFY_URL",
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify")
+
+# Absolute base for signed unsubscribe links in marketing email, e.g.
+# https://api.civicalert.site (no trailing slash needed). Marketing mail
+# refuses to send while this is unset (no compliant unsubscribe URL).
+PUBLIC_API_BASE_URL = os.environ.get("PUBLIC_API_BASE_URL", "").rstrip("/")
+
+# Encrypted backups (manage.py backup_data / restore_data). The passphrase
+# is read from the BACKUP_PASSPHRASE environment variable by the commands
+# only and is never stored in settings or printed.
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", BASE_DIR / "backups"))
+BACKUP_RETENTION_DAYS = env_int("BACKUP_RETENTION_DAYS", 30)
+
+# PII-scrubbed logging: every record passes core.launch.PIIScrubbingFilter
+# (emails/phones/tokens/secrets/precise coordinates) before formatting.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "pii_scrub": {"()": "core.launch.PIIScrubbingFilter"},
+    },
+    "formatters": {
+        "simple": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+            "filters": ["pii_scrub"],
+        },
+    },
+    "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO")},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "core": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}
+
+# Sentry seam (optional dependency, deliberately NOT in requirements.txt):
+# set SENTRY_DSN and `pip install sentry-sdk` in the app virtualenv to
+# enable. Without the package or the DSN this is a silent no-op.
+# send_default_pii=False always; tracing defaults to 0 (errors only).
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+SENTRY_TRACES_SAMPLE_RATE = env_float("SENTRY_TRACES_SAMPLE_RATE", 0.0)
+SENTRY_ENVIRONMENT = os.environ.get("SENTRY_ENVIRONMENT", "")
+if SENTRY_DSN:
+    try:
+        import sentry_sdk
+    except ImportError:
+        sentry_sdk = None
+    if sentry_sdk is not None:
+        sentry_sdk.init(
+            dsn=SENTRY_DSN,
+            send_default_pii=False,
+            traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
+            environment=SENTRY_ENVIRONMENT or None,
+        )

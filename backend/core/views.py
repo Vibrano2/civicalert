@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from .errors import error_response
+from .launch import turnstile_gate
 from .media import MediaValidationError, process_and_store
 from .models import (Category, Report, ReportMedia, Role, RoleAssignment,
                      Visibility)
@@ -88,6 +89,9 @@ def categories(request):
 @api_view(["POST"])
 @throttle_classes([ReportCreateThrottle])
 def create_report_view(request):
+    gate = turnstile_gate(request)
+    if gate:
+        return gate
     data = request.data
     # Spam controls: honeypot fields real users never fill, length/link caps.
     if str(data.get("website", "")).strip() or str(data.get("companyWebsite", "")).strip():

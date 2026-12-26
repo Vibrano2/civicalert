@@ -3,6 +3,7 @@ import { Button } from '../../components/common/Button';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
 import { ModeNotice, HoneypotField } from '../../components/common/ModeNotice';
 import { api, apiErrorText } from '../../services/apiClient';
+import { Turnstile } from '../../components/common/Turnstile';
 import { publicMode } from '../../services/publicData';
 import { Mail, MapPin, Send, AlertCircle, CheckCircle2 } from 'lucide-react';
 
@@ -114,27 +115,27 @@ export const ContactPage: React.FC = () => {
               <div className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-[#0B7A3E] shrink-0 mt-0.5" />
                 <div>
-                  <span className="block text-slate-400 font-bold uppercase tracking-wider">Email</span>
+                  <span className="block text-slate-300 font-bold uppercase tracking-wider">Email</span>
                   <a
                     href="mailto:contact@civicalert.site"
                     className="text-white hover:text-emerald-300 font-medium transition-colors"
                   >
                     contact@civicalert.site
                   </a>
-                  <span className="block text-slate-400">(mailbox verification pending)</span>
+                  <span className="block text-slate-300">(mailbox verification pending)</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#0B7A3E] shrink-0 mt-0.5" />
                 <div>
-                  <span className="block text-slate-400 font-bold uppercase tracking-wider">Focus Region</span>
+                  <span className="block text-slate-300 font-bold uppercase tracking-wider">Focus Region</span>
                   <span className="text-white">Metropolitan Nigeria (Lagos, Abuja, Rivers)</span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-800 text-xs text-slate-400 leading-relaxed">
+            <div className="pt-4 border-t border-slate-800 text-xs text-slate-300 leading-relaxed">
               CivicAlert does not provide 24/7 emergency dispatch. For life-safety crises, dial national emergency lines.
             </div>
           </div>
@@ -214,6 +215,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <HoneypotField value={honeypot} onChange={setHoneypot} />
+              <Turnstile action="contact" />
               <div className="pt-2">
                 <Button
                   type="submit"

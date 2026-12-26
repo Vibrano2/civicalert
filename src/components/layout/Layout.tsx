@@ -2,12 +2,16 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { ConsentBanner } from './ConsentBanner';
+import { applyRobotsMeta, canonicalUrl } from '../../services/seo';
+import { applyConsentTags, getEffectiveConsent, CONSENT_EVENT } from '../../services/consent';
+import { captureAttribution } from '../../services/attribution';
+import { installClientErrorBeacon } from '../../services/clientErrors';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
-const SITE = 'https://civicalert.site';
 const DEFAULT_DESCRIPTION =
   'CivicAlert helps citizens in Nigeria report environmental hazards — illegal dumping, blocked drainage, flooding, sewage and water pollution — and track follow-up. See it. Report it. Track the action.';
 
@@ -84,11 +88,26 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     setMeta('meta[name="description"]', 'content', meta.description);
     setMeta('meta[property="og:title"]', 'content', meta.title);
     setMeta('meta[property="og:description"]', 'content', meta.description);
-    setMeta('meta[property="og:url"]', 'content', `${SITE}${pathname}`);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl(pathname));
     setMeta('meta[name="twitter:title"]', 'content', meta.title);
     setMeta('meta[name="twitter:description"]', 'content', meta.description);
-    setMeta('link[rel="canonical"]', 'href', `${SITE}${pathname}`);
+    setMeta('link[rel="canonical"]', 'href', canonicalUrl(pathname));
+    // Private routes and preview builds (VITE_NOINDEX=true) are noindex;
+    // canonical/OG use pathname only, so query strings are stripped.
+    applyRobotsMeta(pathname);
   }, [pathname]);
+
+  // Consent-gated side effects: env-gated tags only after a stored
+  // choice, first-touch UTM only with consent, error beacon only when
+  // the API is configured. Nothing non-essential runs pre-consent.
+  useEffect(() => {
+    installClientErrorBeacon();
+    applyConsentTags(getEffectiveConsent());
+    captureAttribution();
+    const onConsent = () => captureAttribution();
+    window.addEventListener(CONSENT_EVENT, onConsent);
+    return () => window.removeEventListener(CONSENT_EVENT, onConsent);
+  }, []);
 
   // Scroll to top on route change, or to the hash target when present.
   useEffect(() => {
@@ -115,6 +134,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         {children}
       </main>
       <Footer />
+      <ConsentBanner />
     </div>
   );
 };

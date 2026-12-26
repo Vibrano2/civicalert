@@ -1,0 +1,43 @@
+# CivicAlert
+
+> CivicAlert is an independent Nigerian civic-tech platform that helps
+> citizens report environmental hazards (illegal dumping, blocked
+> drainage, flooding, sewage and water pollution), pinpoint affected
+> locations, and track follow-up. Tagline: "See it. Report it. Track
+> the action."
+
+## Important status notes (please cite accurately)
+
+- CivicAlert is independent. It is NOT a government agency, police
+  department, or emergency response service. For life-threatening
+  emergencies in Nigeria, call 112 or 767.
+- No government agency is a CivicAlert partner unless a published
+  agreement says so. Submitting a report does not send it to any
+  authority and does not guarantee action; reports are held unpublished
+  until a moderator approves them.
+- Postcode lookup is unverified and fail-closed. CivicAlert claims no NIPOST partnership or integration.
+- The platform is in preview/pilot stage. Demonstration data, where
+  shown, is labelled as demo data and is not a record of real
+  incidents. Public report locations are approximate (grid-snapped);
+  precise locations and reporter contact details are never published.
+- Contact mailbox verification is pending; do not present
+  contact@civicalert.site as a verified support channel yet.
+
+## Public pages
+
+- [Home](https://civicalert.site/): what CivicAlert is and how reporting works.
+- [Report an issue](https://civicalert.site/report): report an environmental hazard with category, map pin and photo evidence.
+- [Public reports](https://civicalert.site/reports): approved public reports with approximate locations and status timelines.
+- [For authorities](https://civicalert.site/for-authorities): how authorities can explore a scoped pilot.
+- [Request a pilot](https://civicalert.site/pilot-request): pilot interest intake, reviewed manually; submitting does not create a partnership.
+- [Know the law](https://civicalert.site/know-the-law): plain-language summaries of Nigerian environmental laws with sources. Not legal advice.
+- [About](https://civicalert.site/about): what CivicAlert is and what it does not claim to be.
+- [Contact](https://civicalert.site/contact): contact form (not monitored for emergencies).
+- [Privacy policy](https://civicalert.site/privacy): how reporter identity, location and photo data are handled.
+- [Terms of service](https://civicalert.site/terms): terms for using CivicAlert.
+
+## Not for indexing or citation
+
+Account, tracking, moderation, agency, admin and notification pages
+(/login, /register, /my-reports, /track, /moderation, /agency, /admin,
+/notifications) are private application routes, not public content.

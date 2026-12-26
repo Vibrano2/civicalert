@@ -7,6 +7,7 @@
  * pretending a backend exists. The bearer token is stored in
  * localStorage; the server stores only its SHA-256 hash and can revoke it.
  */
+import { getAttribution } from './attribution';
 
 export interface ApiRole {
   role: 'reporter' | 'moderator' | 'agency_officer' | 'admin';
@@ -210,6 +211,25 @@ export function isNetworkError(err: unknown): boolean {
 
 const TOKEN_KEY = 'civicalert_api_token';
 
+/**
+ * Turnstile token seam: set by the Turnstile widget when
+ * VITE_TURNSTILE_SITE_KEY is configured; null (and omitted from every
+ * payload) when unconfigured, so forms never break without it.
+ */
+let turnstileToken: string | null = null;
+
+export function setTurnstileToken(token: string | null): void {
+  turnstileToken = token && token.trim() ? token.trim() : null;
+}
+
+export function getTurnstileToken(): string | null {
+  return turnstileToken;
+}
+
+function withTurnstile<T extends Record<string, unknown>>(body: T): T {
+  return turnstileToken ? { ...body, turnstileToken } : body;
+}
+
 export function apiBaseUrl(): string {
   const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
   return raw.replace(/\/$/, '');
@@ -274,11 +294,14 @@ const post = <T,>(path: string, body?: unknown) =>
 
 export const api = {
   login: (email: string, password: string, totpCode?: string) =>
-    post<{ token: string; user: ApiUser; totpEnrollmentRequired: boolean }>('/auth/login/', {
-      email,
-      password,
-      ...(totpCode ? { totpCode } : {}),
-    }),
+    post<{ token: string; user: ApiUser; totpEnrollmentRequired: boolean }>(
+      '/auth/login/',
+      withTurnstile({
+        email,
+        password,
+        ...(totpCode ? { totpCode } : {}),
+      })
+    ),
   logout: () => post<{ message: string }>('/auth/logout/'),
   me: () => get<ApiUser>('/auth/me/'),
   totpEnroll: () => post<{ secret: string; otpauthUrl: string; message: string }>('/auth/totp/enroll/'),
@@ -325,19 +348,39 @@ export const api = {
   notificationsReadAll: () => post<{ markedRead: number }>('/me/notifications/read-all/', {}),
 
   // --- Public wiring (slice 10) -------------------------------------------
-  register: (email: string, password: string, displayName = '') =>
-    post<{ message: string }>('/auth/register/', { email, password, displayName }),
+  register: (email: string, password: string, displayName = '') => {
+    // First-touch UTM attribution rides along only when the visitor
+    // consented to analytics/marketing (see services/attribution.ts);
+    // otherwise the field is omitted entirely.
+    const attribution = getAttribution();
+    return post<{ message: string }>(
+      '/auth/register/',
+      withTurnstile({
+        email,
+        password,
+        displayName,
+        ...(attribution ? { attribution } : {}),
+      })
+    );
+  },
   otpRequest: (email: string, purpose: 'verify' | 'login' = 'login') =>
-    post<{ message: string }>('/auth/otp/request/', { email, purpose }),
+    post<{ message: string }>('/auth/otp/request/', withTurnstile({ email, purpose })),
   otpVerify: (email: string, code: string, purpose: 'verify' | 'login' = 'login') =>
-    post<{ token: string; user: ApiUser }>('/auth/otp/verify/', { email, code, purpose }),
+    post<{ token: string; user: ApiUser }>(
+      '/auth/otp/verify/',
+      withTurnstile({ email, code, purpose })
+    ),
 
-  createReport: (form: FormData, idempotencyKey: string) =>
-    request<CreateReportResult>('/reports/', {
+  createReport: (form: FormData, idempotencyKey: string) => {
+    if (turnstileToken && !form.has('turnstileToken')) {
+      form.append('turnstileToken', turnstileToken);
+    }
+    return request<CreateReportResult>('/reports/', {
       method: 'POST',
       body: form,
       headers: { 'Idempotency-Key': idempotencyKey },
-    }),
+    });
+  },
   trackReport: (publicId: string, trackingSecret: string) =>
     post<ReporterReportProjection>(`/reports/${encodeURIComponent(publicId)}/track/`, {
       trackingSecret,
@@ -378,9 +421,9 @@ export const api = {
       message?: string;
     }>('/postcodes/lookup/', { postcode }),
   pilotRequest: (body: Record<string, string>) =>
-    post<{ id: number; status: string; message: string }>('/pilots/requests/', body),
+    post<{ id: number; status: string; message: string }>('/pilots/requests/', withTurnstile(body)),
   contact: (body: Record<string, string>) =>
-    post<{ id: number; status: string; message: string }>('/contact/', body),
+    post<{ id: number; status: string; message: string }>('/contact/', withTurnstile(body)),
   publicStats: () => get<PublicStats>('/public/stats/'),
 
   adminInbox: () => get<{ results: InboxItem[]; total: number }>('/admin/inbox/'),

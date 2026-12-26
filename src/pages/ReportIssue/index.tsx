@@ -12,6 +12,7 @@ import { LocationPickerMap } from '../../components/maps/LocationPickerMap';
 import { Button } from '../../components/common/Button';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
 import { ModeNotice, HoneypotField } from '../../components/common/ModeNotice';
+import { Turnstile } from '../../components/common/Turnstile';
 import { api, apiErrorText, isNetworkError } from '../../services/apiClient';
 import {
   buildReportFormData,
@@ -1285,6 +1286,7 @@ export const ReportIssuePage: React.FC = () => {
                 </div>
               )}
               <HoneypotField value={honeypot} onChange={setHoneypot} />
+              {isLive && <Turnstile action="report-create" />}
 
               {submitError && (
                 <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-lg flex items-center gap-2">

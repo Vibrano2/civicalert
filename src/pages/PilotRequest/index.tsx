@@ -4,6 +4,7 @@ import { Button } from '../../components/common/Button';
 import { DemoDataBadge } from '../../components/common/DemoDataBadge';
 import { ModeNotice, HoneypotField } from '../../components/common/ModeNotice';
 import { api, apiErrorText } from '../../services/apiClient';
+import { Turnstile } from '../../components/common/Turnstile';
 import { publicMode } from '../../services/publicData';
 import {
   Building2,
@@ -300,6 +301,7 @@ export const PilotRequestPage: React.FC = () => {
           </div>
 
           <HoneypotField value={honeypot} onChange={setHoneypot} />
+          <Turnstile action="pilot-request" />
           <div className="pt-4 border-t border-slate-100 flex justify-end">
             <Button
               type="submit"
